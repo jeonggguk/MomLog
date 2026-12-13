@@ -8,7 +8,7 @@ import SettingsPage from '../pages/SettingsPage.vue'
 import StatisticsPage from '../pages/StatisticsPage.vue'
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'dashboard', component: DashboardPage },
     { path: '/record', name: 'record', component: RecordPage },

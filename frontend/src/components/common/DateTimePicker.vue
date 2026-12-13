@@ -1,31 +1,49 @@
 <script setup>
-defineProps({
+import { Calendar, Clock } from 'lucide-vue-next'
+import { computed } from 'vue'
+import { weekdayIndex } from '../../utils/dateUtils.js'
+
+const props = defineProps({
   date: { type: String, required: true },
   time: { type: String, required: true },
   legend: { type: String, default: '날짜와 시간' },
 })
 const emit = defineEmits(['update:date', 'update:time'])
+
+const weekdays = ['일', '월', '화', '수', '목', '금', '토']
+const dateLabel = computed(() => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(props.date)) return '날짜 선택'
+  const [year, month, day] = props.date.split('-')
+  return `${year}.${month}.${day} (${weekdays[weekdayIndex(props.date)]})`
+})
+const timeLabel = computed(() => (props.time ? props.time.slice(0, 5) : '시간 선택'))
 </script>
 
 <template>
-  <fieldset>
+  <fieldset class="picker-set">
     <legend class="legend">{{ legend }}</legend>
     <div class="split">
-      <label class="field">
-        <span class="field-label">날짜</span>
+      <label class="picker">
+        <Calendar :size="18" aria-hidden="true" />
+        <span aria-hidden="true">{{ dateLabel }}</span>
         <input
+          class="picker-native"
           :value="date"
           type="date"
           required
+          :aria-label="`${legend} 날짜`"
           @input="emit('update:date', $event.target.value)"
         />
       </label>
-      <label class="field">
-        <span class="field-label">시간</span>
+      <label class="picker">
+        <Clock :size="18" aria-hidden="true" />
+        <span aria-hidden="true">{{ timeLabel }}</span>
         <input
+          class="picker-native"
           :value="time"
           type="time"
           required
+          :aria-label="`${legend} 시간`"
           @input="emit('update:time', $event.target.value)"
         />
       </label>

@@ -1,7 +1,9 @@
 <script setup>
 import { reactive, watch } from 'vue'
+import temperatureArt from '../../assets/placeholders/temperature.svg'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
+import FormIntro from './FormIntro.vue'
 import { loadDraft, loadPref, saveDraft, savePref } from '../../utils/draftStorage.js'
 import { seoulToday, seoulTime } from '../../utils/dateUtils.js'
 
@@ -50,37 +52,44 @@ function submit() {
 
 <template>
   <form class="form-card" @submit.prevent="submit">
-    <div class="form-card-head">
-      <div>
-        <h2>🌡️ 체온 기록</h2>
-        <p class="subtle">소수점 한 자리까지 남겨 주세요</p>
-      </div>
-      <span class="form-art" aria-hidden="true">🌡️</span>
-    </div>
+    <FormIntro title="체온 기록" subtitle="체온을 입력해 주세요" :image="temperatureArt" />
     <div class="stack">
       <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="측정 시간" />
-      <label class="field">
-        <span class="field-label">체온 (℃)</span>
-        <input v-model.number="form.celsius" class="temp-readout" type="number" min="34" max="42" step="0.1" required inputmode="decimal" />
-      </label>
-      <input v-model.number="form.celsius" type="range" min="34" max="42" step="0.1" aria-label="체온 조절" />
+      <div class="temp-panel">
+        <label class="field temp-readout-row">
+          <span class="sr-only">체온 (℃)</span>
+          <input v-model.number="form.celsius" class="temp-readout" type="number" min="34" max="42" step="0.1" required inputmode="decimal" aria-label="체온 섭씨" />
+          <span class="temp-unit" aria-hidden="true">°C</span>
+        </label>
+        <input v-model.number="form.celsius" type="range" min="34" max="42" step="0.1" aria-label="체온 조절" />
+        <div class="temp-scale" aria-hidden="true">
+          <span>34°C</span>
+          <span>36°C</span>
+          <span>38°C</span>
+          <span>40°C</span>
+          <span>42°C</span>
+        </div>
+      </div>
       <div>
         <p class="field-label">측정 방식</p>
         <ChoiceGroup
           v-model="form.method"
           label="측정 방식"
           :options="[
-            { value: 'ear', label: '귀 체온계' },
-            { value: 'armpit', label: '액와 체온계' },
-            { value: 'other', label: '기타' },
+            { value: 'ear', label: '귀체온계', emoji: '🌡️' },
+            { value: 'armpit', label: '액와체온계', emoji: '🌡️' },
+            { value: 'other', label: '기타', emoji: '🌡️' },
           ]"
         />
       </div>
       <label class="field">
-        <span class="field-label">메모 (선택)</span>
+        <span class="field-label">메모 (선택사항)</span>
         <textarea v-model="form.memo" maxlength="300" placeholder="체온과 관련된 특이사항을 입력해 주세요."></textarea>
       </label>
-      <button class="primary" type="submit" :disabled="saving">{{ saving ? '저장 중' : '기록 저장' }}</button>
+      <button class="primary" type="submit" :disabled="saving">
+        <span aria-hidden="true">✓</span>
+        {{ saving ? '저장 중' : '기록 저장' }}
+      </button>
     </div>
   </form>
 </template>

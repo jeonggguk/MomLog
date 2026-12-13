@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import sleepArt from '../../assets/placeholders/sleep.svg'
 import DateTimePicker from '../common/DateTimePicker.vue'
+import FormIntro from './FormIntro.vue'
 import { loadDraft, saveDraft } from '../../utils/draftStorage.js'
 import { formatDuration, seoulToday, seoulTime } from '../../utils/dateUtils.js'
 
@@ -37,6 +39,25 @@ const elapsed = computed(() => {
   const start = new Date(`${props.ongoing.data.startDate}T${props.ongoing.data.startTime}+09:00`).getTime()
   return Math.max(1, Math.round((nowTick.value - start) / 60000))
 })
+
+const shownDuration = computed(() => {
+  if (props.ongoing && !props.initial) return clockLabel(elapsed.value)
+  if (form.endTime) {
+    const start = new Date(`${form.startDate}T${form.startTime}:00+09:00`).getTime()
+    const end = new Date(`${form.endDate}T${form.endTime}:00+09:00`).getTime()
+    if (!Number.isNaN(start) && !Number.isNaN(end) && end >= start) {
+      return clockLabel(Math.round((end - start) / 60000))
+    }
+  }
+  return '0시간 0분'
+})
+
+function clockLabel(minutes) {
+  const rounded = Math.max(0, Math.round(minutes || 0))
+  const hours = Math.floor(rounded / 60)
+  const mins = rounded % 60
+  return `${hours}시간 ${mins}분`
+}
 
 function emitSleep(status) {
   const ended = status === 'ended'
@@ -76,37 +97,44 @@ function saveManual() {
 
 <template>
   <form class="form-card" @submit.prevent="saveManual">
-    <div class="form-card-head">
-      <div>
-        <h2>🌙 수면 기록</h2>
-        <p class="subtle">잠든 시간과 깬 시간을 남겨 주세요</p>
-      </div>
-      <span class="form-art" aria-hidden="true">😴</span>
-    </div>
+    <FormIntro title="수면 기록" subtitle="수면한 시간을 기록해 주세요" :image="sleepArt" />
     <div class="stack">
       <p v-if="ongoing && !initial" class="banner" role="status">
         지금 자는 중이에요. {{ formatDuration(elapsed) }}째입니다. 새로 재우는 기록은 깬 뒤에 남길 수 있어요.
       </p>
-      <div v-if="!initial" class="split">
-        <button class="ghost" type="button" :disabled="saving || Boolean(ongoing)" @click="startNow">수면 시작</button>
-        <button class="primary" type="button" :disabled="saving || !ongoing" @click="endNow">수면 종료</button>
+      <div v-if="!initial" class="sleep-actions">
+        <button class="sleep-action" type="button" :disabled="saving || Boolean(ongoing)" @click="startNow">
+          <span class="sleep-action-icon" aria-hidden="true">🛏️</span>
+          <strong>수면 시작</strong>
+          <small>잠들었나요?</small>
+        </button>
+        <button class="sleep-action" type="button" :disabled="saving || !ongoing" @click="endNow">
+          <span class="sleep-action-icon" aria-hidden="true">☀️</span>
+          <strong>수면 종료</strong>
+          <small>깨어났나요?</small>
+        </button>
       </div>
-      <p class="temp-readout" aria-live="polite">
-        {{ ongoing && !initial ? formatDuration(elapsed) : '0시간 0분' }}
-      </p>
-      <p class="hint" style="text-align: center">시작과 종료 시간으로 수면 시간이 계산됩니다.</p>
+      <div class="sleep-total" aria-live="polite">
+        <span class="sleep-total-icon" aria-hidden="true">🕒</span>
+        <div>
+          <p>수면 시간</p>
+          <small>자동 계산됩니다</small>
+        </div>
+        <strong>{{ shownDuration }}</strong>
+      </div>
       <button v-if="!initial" class="ghost" type="button" @click="manual = !manual">
         {{ manual ? '직접 입력 닫기' : '지난 수면 직접 입력' }}
       </button>
       <template v-if="manual || initial">
         <DateTimePicker v-model:date="form.startDate" v-model:time="form.startTime" legend="잠든 시간" />
-        <DateTimePicker v-model:date="form.endDate" v-model:time="form.endTime" legend="깬 시간 (지금 재울 때는 비워 두세요)" />
+        <DateTimePicker v-model:date="form.endDate" v-model:time="form.endTime" legend="깬 시간" />
       </template>
       <label class="field">
-        <span class="field-label">메모 (선택)</span>
+        <span class="field-label">메모 (선택사항)</span>
         <textarea v-model="form.memo" maxlength="300" placeholder="수면 중 특이사항을 입력해 주세요."></textarea>
       </label>
       <button v-if="manual || initial" class="primary" type="submit" :disabled="saving">
+        <span aria-hidden="true">✓</span>
         {{ saving ? '저장 중' : '기록 저장' }}
       </button>
     </div>

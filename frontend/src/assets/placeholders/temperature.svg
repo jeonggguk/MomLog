@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="176" viewBox="0 0 176 176">
+  <rect width="176" height="176" rx="28" fill="#FFD9E0"/>
+  <rect x="74" y="22" width="28" height="86" rx="14" fill="#F7B7C2"/>
+  <circle cx="88" cy="112" r="30" fill="#F25574"/>
+  <rect x="82" y="48" width="12" height="58" rx="6" fill="#E11D48"/>
+  <text x="88" y="158" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#A33B52">TEST</text>
+</svg>

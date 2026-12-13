@@ -1,7 +1,9 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
+import feedingArt from '../../assets/placeholders/feeding.svg'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
+import FormIntro from './FormIntro.vue'
 import { loadDraft, loadPref, saveDraft, savePref } from '../../utils/draftStorage.js'
 import { seoulToday, seoulTime } from '../../utils/dateUtils.js'
 
@@ -77,13 +79,7 @@ function submit() {
 
 <template>
   <form class="form-card" @submit.prevent="submit">
-    <div class="form-card-head">
-      <div>
-        <h2>🍼 수유 기록</h2>
-        <p class="subtle">수유한 내용을 입력해 주세요</p>
-      </div>
-      <span class="form-art" aria-hidden="true">👶</span>
-    </div>
+    <FormIntro title="수유 기록" subtitle="수유한 내용을 입력해 주세요" :image="feedingArt" />
     <div class="stack">
       <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="수유 시간" />
       <div>
@@ -92,9 +88,9 @@ function submit() {
           v-model="form.feedingType"
           label="수유 종류"
           :options="[
-            { value: 'breast', label: '모유', emoji: '🤱' },
+            { value: 'breast', label: '모유', emoji: '👶' },
             { value: 'formula', label: '분유', emoji: '🍼' },
-            { value: 'mixed', label: '혼합', emoji: '💛' },
+            { value: 'mixed', label: '혼합', emoji: '💗' },
           ]"
         />
       </div>
@@ -119,10 +115,10 @@ function submit() {
       </div>
       <p v-else class="hint">모유는 먹은 양을 추정하지 않고, 수유 방향과 시간으로 남깁니다.</p>
       <div v-if="needsNursing">
-        <p class="field-label">수유 방향</p>
+        <p class="field-label">수유 위치</p>
         <ChoiceGroup
           v-model="form.breastSide"
-          label="수유 방향"
+          label="수유 위치"
           :options="[
             { value: 'left', label: '왼쪽' },
             { value: 'right', label: '오른쪽' },
@@ -133,28 +129,30 @@ function submit() {
       <div v-if="needsNursing">
         <p class="field-label">수유 시간 (분)</p>
         <div class="stepper">
-          <button type="button" aria-label="수유 시간 5분 줄이기" @click="changeDuration(-5)">−</button>
-          <strong>{{ form.duration }}분</strong>
-          <button type="button" aria-label="수유 시간 5분 늘리기" @click="changeDuration(5)">+</button>
+          <button type="button" aria-label="수유 시간 1분 줄이기" @click="changeDuration(-1)">−</button>
+          <strong>{{ form.duration }} <span>분</span></strong>
+          <button type="button" aria-label="수유 시간 1분 늘리기" @click="changeDuration(1)">+</button>
         </div>
       </div>
       <div>
         <p class="field-label">트림 여부</p>
-        <ChoiceGroup
-          v-model="form.burped"
-          label="트림 여부"
-          :options="[
-            { value: true, label: '트림함' },
-            { value: false, label: '안 함' },
-            { value: null, label: '모름' },
-          ]"
-        />
+        <label class="check-row">
+          <input
+            type="checkbox"
+            :checked="form.burped === true"
+            @change="form.burped = $event.target.checked"
+          />
+          트림했어요
+        </label>
       </div>
       <label class="field">
-        <span class="field-label">메모 (선택)</span>
-        <textarea v-model="form.memo" maxlength="300" placeholder="특이사항을 입력해 주세요."></textarea>
+        <span class="field-label">메모 (선택사항)</span>
+        <textarea v-model="form.memo" maxlength="300" placeholder="수유 중 특이사항을 입력해 주세요."></textarea>
       </label>
-      <button class="primary" type="submit" :disabled="saving">{{ saving ? '저장 중' : '기록 저장' }}</button>
+      <button class="primary" type="submit" :disabled="saving">
+        <span aria-hidden="true">✓</span>
+        {{ saving ? '저장 중' : '기록 저장' }}
+      </button>
     </div>
   </form>
 </template>

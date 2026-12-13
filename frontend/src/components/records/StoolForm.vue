@@ -1,7 +1,9 @@
 <script setup>
 import { reactive, watch } from 'vue'
+import stoolArt from '../../assets/placeholders/stool.svg'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
+import FormIntro from './FormIntro.vue'
 import { loadDraft, saveDraft } from '../../utils/draftStorage.js'
 import { seoulToday, seoulTime } from '../../utils/dateUtils.js'
 
@@ -58,17 +60,11 @@ function submit() {
 
 <template>
   <form class="form-card" @submit.prevent="submit">
-    <div class="form-card-head">
-      <div>
-        <h2>💩 배변 기록</h2>
-        <p class="subtle">대변 본 내용을 기록해 주세요</p>
-      </div>
-      <span class="form-art" aria-hidden="true">🧸</span>
-    </div>
+    <FormIntro title="배변 기록" subtitle="대변 본 내용을 기록해 주세요" :image="stoolArt" />
     <div class="stack">
       <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="발생 시간" />
       <div>
-        <p class="field-label">색상</p>
+        <p class="field-label">대변 상태</p>
         <ChoiceGroup
           v-model="form.color"
           label="대변 색상"
@@ -87,9 +83,9 @@ function submit() {
           v-model="form.consistency"
           label="대변 묽기"
           :options="[
-            { value: 'loose', label: '묽음' },
-            { value: 'normal', label: '보통' },
-            { value: 'hard', label: '단단함' },
+            { value: 'loose', label: '묽음', emoji: '💧' },
+            { value: 'normal', label: '보통', emoji: '💧' },
+            { value: 'hard', label: '단단함', emoji: '💧' },
           ]"
         />
       </div>
@@ -99,9 +95,9 @@ function submit() {
           v-model="form.amount"
           label="대변 양"
           :options="[
-            { value: 'small', label: '적음' },
-            { value: 'normal', label: '보통' },
-            { value: 'large', label: '많음' },
+            { value: 'small', label: '적음', emoji: '💩', scale: '0.9rem' },
+            { value: 'normal', label: '보통', emoji: '💩', scale: '1.25rem' },
+            { value: 'large', label: '많음', emoji: '💩', scale: '1.6rem' },
           ]"
         />
       </div>
@@ -110,10 +106,13 @@ function submit() {
         기저귀를 교체했어요
       </label>
       <label class="field">
-        <span class="field-label">메모 (선택)</span>
+        <span class="field-label">메모 (선택사항)</span>
         <textarea v-model="form.memo" maxlength="300" placeholder="대변 상태에 대한 메모를 입력해 주세요."></textarea>
       </label>
-      <button class="primary" type="submit" :disabled="saving">{{ saving ? '저장 중' : '기록 저장' }}</button>
+      <button class="primary" type="submit" :disabled="saving">
+        <span aria-hidden="true">✓</span>
+        {{ saving ? '저장 중' : '기록 저장' }}
+      </button>
     </div>
   </form>
 </template>

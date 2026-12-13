@@ -1,3 +1,12 @@
+# 비밀번호와 예전 로컬 JSON 기록은 저장소에 올리지 않습니다. 기록 원본은 Supabase에 있습니다.
+.env
+data/records/*
+!data/records/.gitkeep
+data/backups/*
+!data/backups/.gitkeep
+data/settings/*
+!data/settings/.gitkeep
+
 # Logs
 logs
 *.log

@@ -1,5 +1,9 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import diaperIcon from '../assets/placeholders/status-diaper.webp'
+import feedIcon from '../assets/placeholders/status-feeding.webp'
+import sleepIcon from '../assets/placeholders/status-sleep.webp'
+import weightIcon from '../assets/placeholders/status-weight.webp'
 import AppHeader from '../components/common/AppHeader.vue'
 import MetricChart from '../components/charts/MetricChart.vue'
 import { fetchRange } from '../services/statisticsService.js'
@@ -16,10 +20,10 @@ const error = ref('')
 let stop = () => {}
 
 const metrics = [
-  { id: 'feeding', label: '수유량' },
-  { id: 'sleep', label: '수면시간' },
-  { id: 'diaper', label: '배변횟수' },
-  { id: 'weight', label: '체중' },
+  { id: 'feeding', label: '수유량', icon: feedIcon },
+  { id: 'sleep', label: '수면시간', icon: sleepIcon },
+  { id: 'diaper', label: '배변횟수', icon: diaperIcon },
+  { id: 'weight', label: '체중', icon: weightIcon },
 ]
 const presets = [
   { id: '7d', label: '최근 7일' },
@@ -32,6 +36,7 @@ const activeRange = computed(() => {
   if (preset.value === 'custom') return custom.value
   return rangeFromPreset(preset.value)
 })
+const activeMetric = computed(() => metrics.find((item) => item.id === metric.value))
 
 const feedingPoints = computed(() => (report.value?.days || [])
   .filter((day) => day.feedingAmountMl != null)
@@ -81,7 +86,7 @@ onUnmounted(() => stop())
 </script>
 
 <template>
-  <main class="shell">
+  <main class="shell stats-page">
     <AppHeader title="상세 통계" />
     <div class="tab-bar" role="tablist" aria-label="통계 항목">
       <button v-for="item in metrics" :key="item.id" type="button" class="tab" role="tab" :aria-selected="metric === item.id" @click="metric = item.id">
@@ -97,7 +102,10 @@ onUnmounted(() => stop())
     </div>
     <p v-if="error" class="error section-gap" role="alert">{{ error }}</p>
     <section class="card section-gap">
-      <h2>{{ metrics.find((item) => item.id === metric)?.label }} 추이</h2>
+      <h2 class="chart-title">
+        <img :src="activeMetric.icon" alt="" width="28" height="28" />
+        {{ activeMetric.label }} 추이
+      </h2>
       <MetricChart v-if="metric === 'feeding'" :points="feedingPoints" kind="bar" unit="ml" color="#6aa7ff" label="하루 수유량" />
       <MetricChart v-else-if="metric === 'sleep'" :points="sleepPoints" kind="line" unit="시간" color="#7c5cff" label="하루 수면 시간" />
       <div v-else-if="metric === 'diaper'" class="stack">
@@ -110,13 +118,13 @@ onUnmounted(() => stop())
 
     <section v-if="metric === 'feeding'" class="card section-gap">
       <h2>수유 비율</h2>
-      <div v-if="donut" style="display: grid; grid-template-columns: 140px 1fr; gap: 0.8rem; align-items: center">
+      <div v-if="donut" class="ratio-body">
         <svg viewBox="0 0 120 120" role="img" :aria-label="`분유 ${donut.formula}퍼센트, 모유 ${donut.breast}퍼센트`">
           <circle cx="60" cy="60" r="42" fill="none" stroke="#efe8ff" stroke-width="16" />
           <circle cx="60" cy="60" r="42" fill="none" stroke="#7c5cff" stroke-width="16" :stroke-dasharray="`${donut.dash} ${donut.length - donut.dash}`" stroke-linecap="round" transform="rotate(-90 60 60)" />
           <text x="60" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">{{ donut.formula }}%</text>
         </svg>
-        <div>
+        <div class="ratio-copy">
           <p>🍼 분유 {{ donut.formula }}%</p>
           <p>🤱 모유 {{ donut.breast }}%</p>
           <p class="hint">혼합 수유는 모유와 분유에 반씩 나눠 횟수로 계산합니다. 모유 섭취량은 추정하지 않습니다.</p>

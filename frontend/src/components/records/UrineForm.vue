@@ -1,6 +1,10 @@
 <script setup>
 import { reactive, watch } from 'vue'
-import urineArt from '../../assets/placeholders/urine.svg'
+import urineArt from '../../assets/placeholders/quick-urine.webp'
+import urineNormal from '../../assets/placeholders/choice-urine-normal.webp'
+import urineLow from '../../assets/placeholders/choice-urine-low.webp'
+import urineVeryLow from '../../assets/placeholders/choice-urine-very-low.webp'
+import urineOther from '../../assets/placeholders/choice-urine-other.webp'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
@@ -66,10 +70,10 @@ function submit() {
           v-model="form.status"
           label="소변 양상"
           :options="[
-            { value: 'normal', label: '정상', emoji: '💧' },
-            { value: 'low', label: '약간 적음', emoji: '💧' },
-            { value: 'very_low', label: '매우 적음', emoji: '💧' },
-            { value: 'other', label: '기타', emoji: '💧' },
+            { value: 'normal', label: '정상', image: urineNormal },
+            { value: 'low', label: '약간 적음', image: urineLow },
+            { value: 'very_low', label: '매우 적음', image: urineVeryLow },
+            { value: 'other', label: '기타', image: urineOther },
           ]"
           :columns="2"
         />

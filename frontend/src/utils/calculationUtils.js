@@ -1,10 +1,3 @@
-export function hoursBetween(iso, now = Date.now()) {
-  if (!iso) return null
-  const diff = now - new Date(iso).getTime()
-  if (!Number.isFinite(diff) || diff < 0) return 0
-  return Math.floor(diff / 3600000)
-}
-
 export function formatClockFromMinutes(minutes) {
   if (minutes == null) return '기록 없음'
   const hours = Math.floor(minutes / 60)

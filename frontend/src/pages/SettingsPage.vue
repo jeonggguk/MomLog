@@ -1,8 +1,9 @@
 <script setup>
+import { Calendar, Clock } from 'lucide-vue-next'
 import { onMounted, reactive, ref } from 'vue'
+import babyArt from '../assets/placeholders/baby.webp'
 import AppHeader from '../components/common/AppHeader.vue'
 import { confirmDialog, toast } from '../composables/useFeedback.js'
-import { downloadBackup, restoreBackup } from '../services/settingsService.js'
 import { useBabyStore } from '../stores/babyStore.js'
 
 const baby = useBabyStore()
@@ -13,18 +14,33 @@ const form = reactive({
   birthDate: '',
   birthTime: '',
   birthWeight: '',
-  theme: 'light',
-  notifications: { enabled: false, feedingIntervalHours: 3 },
 })
 function fill(profile) {
   form.name = profile?.name || ''
   form.birthDate = profile?.birthDate || ''
-  form.birthTime = profile?.birthTime || ''
+  form.birthTime = String(profile?.birthTime || '').slice(0, 5)
   form.birthWeight = profile?.birthWeight ?? ''
-  form.theme = profile?.theme || 'light'
-  form.notifications = {
-    enabled: Boolean(profile?.notifications?.enabled),
-    feedingIntervalHours: profile?.notifications?.feedingIntervalHours || 3,
+}
+
+// 저장된 24시간제를 안내 문구와 같은 12시간제로 보여 준다.
+function toMeridiem(value) {
+  const match = /^(\d{2}):(\d{2})/.exec(String(value || ''))
+  if (!match) return ''
+  let hour = Number(match[1])
+  const minute = Number(match[2])
+  if (hour > 23 || minute > 59) return ''
+  const period = hour >= 12 ? 'PM' : 'AM'
+  hour = hour % 12 || 12
+  return `${hour}:${String(minute).padStart(2, '0')} ${period}`
+}
+
+function openNativePicker(event) {
+  const input = event.currentTarget
+  if (typeof input.showPicker !== 'function') return
+  try {
+    input.showPicker()
+  } catch {
+    // 선택기가 이미 열려 있으면 브라우저 기본 동작을 그대로 둔다.
   }
 }
 
@@ -76,8 +92,6 @@ async function saveProfile() {
       birthDate: form.birthDate,
       birthTime: form.birthTime,
       birthWeight: form.birthWeight === '' ? null : Number(form.birthWeight),
-      theme: form.theme,
-      notifications: form.notifications,
     })
     toast('아기 정보를 저장했어요')
   } catch (err) {
@@ -93,7 +107,7 @@ async function onPhoto(event) {
   if (!file) return
   try {
     const image = await compressImage(file)
-    await baby.savePhoto(image)
+    await baby.savePhoto(image, file.name)
     toast('사진을 바꿨어요')
   } catch (err) {
     error.value = err.message
@@ -111,40 +125,6 @@ async function removePhoto() {
   toast('사진을 지웠어요')
 }
 
-async function toggleTheme(theme) {
-  form.theme = theme
-  await saveProfile()
-}
-
-async function toggleAlarm(enabled) {
-  form.notifications.enabled = enabled
-  if (enabled && typeof Notification !== 'undefined' && Notification.permission === 'default') {
-    await Notification.requestPermission()
-  }
-  await saveProfile()
-}
-
-async function restoreFile(event) {
-  const file = event.target.files?.[0]
-  event.target.value = ''
-  if (!file) return
-  try {
-    const payload = JSON.parse(await file.text())
-    const accepted = await confirmDialog({
-      title: '백업으로 되돌릴까요?',
-      message: '지금 있는 기록이 모두 백업 파일 내용으로 바뀝니다. 복원 전에 JSON 백업을 받아 두세요.',
-      confirmLabel: '복원',
-    })
-    if (!accepted) return
-    await restoreBackup(payload)
-    await baby.load()
-    fill(baby.profile)
-    toast('기록을 복원했어요')
-  } catch (err) {
-    error.value = err.message || '복원 파일을 읽지 못했습니다.'
-  }
-}
-
 </script>
 
 <template>
@@ -154,49 +134,43 @@ async function restoreFile(event) {
     <form class="card stack" @submit.prevent="saveProfile">
       <div class="profile-row">
         <div class="avatar">
-          <img v-if="baby.photoUrl" :src="baby.photoUrl" alt="" />
-          <span v-else aria-hidden="true">👶</span>
+          <img :src="babyArt" alt="" />
         </div>
         <div>
-          <strong>{{ form.name || '우리 아기' }}</strong>
+          <strong>{{ form.name || '우리 아기'}}</strong>
           <p class="subtle">엄마와 아빠가 함께 보는 기록</p>
         </div>
       </div>
-      <label class="field"><span class="field-label">아기 이름</span><input v-model="form.name" maxlength="20" placeholder="우리 아기" /></label>
-      <label class="field"><span class="field-label">출생일</span><input v-model="form.birthDate" type="date" /></label>
-      <label class="field"><span class="field-label">출생 시간 (선택)</span><input v-model="form.birthTime" type="time" /></label>
-      <label class="field"><span class="field-label">출생 체중 kg (선택)</span><input v-model="form.birthWeight" type="number" min="0.5" max="8" step="0.01" /></label>
+      <label class="field"><span class="field-label">아기 이름</span><input v-model="form.name" maxlength="20" placeholder="홍길동" /></label>
+      <label class="field">
+        <span class="field-label">출생일</span>
+        <span class="field-picker">
+          <span class="field-picker-text" :class="{ 'is-placeholder': !form.birthDate }" aria-hidden="true">{{ form.birthDate || '2026-01-01' }}</span>
+          <Calendar :size="18" aria-hidden="true" />
+          <input class="picker-native" type="date" autocomplete="bday" :value="form.birthDate" @click="openNativePicker" @input="form.birthDate = $event.target.value" />
+        </span>
+      </label>
+      <label class="field">
+        <span class="field-label">출생 시간 (선택)</span>
+        <span class="field-picker">
+          <span class="field-picker-text" :class="{ 'is-placeholder': !form.birthTime }" aria-hidden="true">{{ form.birthTime ? toMeridiem(form.birthTime) : '12:00 AM' }}</span>
+          <Clock :size="18" aria-hidden="true" />
+          <input class="picker-native" type="time" step="60" :value="form.birthTime" @click="openNativePicker" @input="form.birthTime = $event.target.value" />
+        </span>
+      </label>
+      <label class="field">
+        <span class="field-label">출생 체중 (kg)</span>
+        <input v-model="form.birthWeight" type="number" min="0.5" max="8" step="0.01" inputmode="decimal" placeholder="3.75" />
+      </label>
       <label class="field">
         <span class="field-label">프로필 사진</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" @change="onPhoto" />
+        <span class="field-picker">
+          <span class="field-picker-text file-hint" :class="{ 'is-placeholder': !baby.profile?.profileFileName }">{{ baby.profile?.profileFileName || '사진을 업로드 하세요.(권장 사이즈 1440px, 720px)' }}</span>
+          <input class="picker-native" type="file" accept="image/jpeg,image/png,image/webp" @change="onPhoto" />
+        </span>
       </label>
       <button v-if="baby.profile?.hasProfileImage" type="button" class="ghost" @click="removePhoto">사진 지우기</button>
       <button class="primary" type="submit" :disabled="saving">{{ saving ? '저장 중' : '아기 정보 저장' }}</button>
     </form>
-
-    <section class="menu-card section-gap">
-      <button type="button" class="menu-row" @click="toggleAlarm(!form.notifications.enabled)">
-        <span>수유 알림</span>
-        <span>{{ form.notifications.enabled ? '켜짐' : '꺼짐' }}</span>
-      </button>
-      <div class="period-row" style="padding-bottom: 0.8rem">
-        <button v-for="hour in [2, 3, 4]" :key="hour" type="button" :aria-pressed="form.notifications.feedingIntervalHours === hour" @click="form.notifications.feedingIntervalHours = hour; saveProfile()">
-          {{ hour }}시간
-        </button>
-      </div>
-      <button type="button" class="menu-row" @click="toggleTheme(form.theme === 'dark' ? 'light' : 'dark')">
-        <span>화면 테마</span>
-        <span>{{ form.theme === 'dark' ? '어둡게' : '밝게' }}</span>
-      </button>
-      <button type="button" class="menu-row" @click="downloadBackup">
-        <span>JSON 백업 받기</span>
-        <span aria-hidden="true">↓</span>
-      </button>
-      <label class="menu-row">
-        <span>백업으로 복원</span>
-        <input class="sr-only" type="file" accept="application/json" @change="restoreFile" />
-        <span aria-hidden="true">↑</span>
-      </label>
-    </section>
   </main>
 </template>

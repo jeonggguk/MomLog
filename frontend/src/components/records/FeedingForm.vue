@@ -1,6 +1,13 @@
 <script setup>
-import { computed, reactive, watch } from 'vue'
-import feedingArt from '../../assets/placeholders/feeding.svg'
+import { CircleCheck, Clock } from 'lucide-vue-next'
+import { computed, reactive, ref, watch } from 'vue'
+import feedingArt from '../../assets/placeholders/quick-feeding.webp'
+import breastIcon from '../../assets/placeholders/type-breast.webp'
+import formulaIcon from '../../assets/placeholders/type-formula.webp'
+import mixedIcon from '../../assets/placeholders/type-mixed.webp'
+import sideBothIcon from '../../assets/placeholders/side-both.webp'
+import sideLeftIcon from '../../assets/placeholders/side-left.webp'
+import sideRightIcon from '../../assets/placeholders/side-right.webp'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
@@ -43,17 +50,40 @@ if (props.initial) {
 const needsAmount = computed(() => form.feedingType !== 'breast')
 const needsNursing = computed(() => form.feedingType !== 'formula')
 const quickAmounts = [40, 60, 80, 100, 120]
+const amountInput = ref(null)
+const customAmount = computed(() => !quickAmounts.includes(Number(form.amount)))
+
+function selectCustomAmount() {
+  if (!customAmount.value) form.amount = ''
+  amountInput.value?.focus()
+}
+const feedingTypes = [
+  { value: 'breast', label: '모유', image: breastIcon },
+  { value: 'formula', label: '분유', image: formulaIcon },
+  { value: 'mixed', label: '혼합', image: mixedIcon },
+]
+const sideOptions = [
+  { value: 'left', label: '왼쪽', image: sideLeftIcon },
+  { value: 'right', label: '오른쪽', image: sideRightIcon },
+  { value: 'both', label: '양쪽', image: sideBothIcon },
+]
 
 watch(form, () => {
   emit('dirty', true)
   if (!props.initial) saveDraft('feeding', { ...form })
 }, { deep: true })
 
+function clampDuration() {
+  const value = Number(form.duration)
+  form.duration = Number.isFinite(value) ? Math.min(180, Math.max(1, Math.round(value))) : 1
+}
+
 function changeDuration(delta) {
   form.duration = Math.min(180, Math.max(1, Number(form.duration || 0) + delta))
 }
 
 function submit() {
+  if (needsNursing.value) clampDuration()
   const data = {
     feedingType: form.feedingType,
     amount: needsAmount.value ? Number(form.amount) : null,
@@ -79,24 +109,16 @@ function submit() {
 
 <template>
   <form class="form-card" @submit.prevent="submit">
-    <FormIntro title="수유 기록" subtitle="수유한 내용을 입력해 주세요" :image="feedingArt" />
+    <FormIntro title="수유 기록" :image="feedingArt" />
     <div class="stack">
-      <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="수유 시간" />
+      <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="날짜 및 시간" />
       <div>
         <p class="field-label">수유 종류</p>
-        <ChoiceGroup
-          v-model="form.feedingType"
-          label="수유 종류"
-          :options="[
-            { value: 'breast', label: '모유', emoji: '👶' },
-            { value: 'formula', label: '분유', emoji: '🍼' },
-            { value: 'mixed', label: '혼합', emoji: '💗' },
-          ]"
-        />
+        <ChoiceGroup v-model="form.feedingType" label="수유 종류" :options="feedingTypes" />
       </div>
       <div v-if="needsAmount">
         <p class="field-label">섭취량 (ml)</p>
-        <div class="choice-grid" style="grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 0.5rem">
+        <div class="choice-grid choice-compact amount-grid">
           <button
             v-for="amount in quickAmounts"
             :key="amount"
@@ -107,50 +129,44 @@ function submit() {
           >
             {{ amount }}
           </button>
+          <button type="button" class="choice" :aria-pressed="customAmount" @click="selectCustomAmount">직접입력</button>
         </div>
         <label class="field">
-          <span class="sr-only">섭취량 직접 입력</span>
-          <input v-model.number="form.amount" type="number" min="1" max="500" step="1" required inputmode="numeric" />
+          <span class="sr-only">섭취량 직접 입력, 밀리리터</span>
+          <input ref="amountInput" v-model.number="form.amount" type="number" min="1" max="500" step="1" required inputmode="numeric" placeholder="ml 입력하세요." />
         </label>
       </div>
-      <p v-else class="hint">모유는 먹은 양을 추정하지 않고, 수유 방향과 시간으로 남깁니다.</p>
       <div v-if="needsNursing">
-        <p class="field-label">수유 위치</p>
-        <ChoiceGroup
-          v-model="form.breastSide"
-          label="수유 위치"
-          :options="[
-            { value: 'left', label: '왼쪽' },
-            { value: 'right', label: '오른쪽' },
-            { value: 'both', label: '양쪽' },
-          ]"
-        />
+        <p class="field-label">수유 방향</p>
+        <ChoiceGroup v-model="form.breastSide" label="수유 방향" variant="pill" :columns="sideOptions.length" :options="sideOptions" />
       </div>
       <div v-if="needsNursing">
         <p class="field-label">수유 시간 (분)</p>
-        <div class="stepper">
+        <div class="stepper duration-stepper">
+          <Clock :size="18" aria-hidden="true" />
           <button type="button" aria-label="수유 시간 1분 줄이기" @click="changeDuration(-1)">−</button>
-          <strong>{{ form.duration }} <span>분</span></strong>
-          <button type="button" aria-label="수유 시간 1분 늘리기" @click="changeDuration(1)">+</button>
-        </div>
-      </div>
-      <div>
-        <p class="field-label">트림 여부</p>
-        <label class="check-row">
           <input
-            type="checkbox"
-            :checked="form.burped === true"
-            @change="form.burped = $event.target.checked"
+            v-model.number="form.duration"
+            class="duration-input"
+            type="number"
+            min="1"
+            max="180"
+            step="1"
+            inputmode="numeric"
+            required
+            aria-label="수유 시간, 분"
+            @blur="clampDuration"
           />
-          트림했어요
-        </label>
+          <button type="button" aria-label="수유 시간 1분 늘리기" @click="changeDuration(1)">+</button>
+          <span class="stepper-unit">분</span>
+        </div>
       </div>
       <label class="field">
         <span class="field-label">메모 (선택사항)</span>
-        <textarea v-model="form.memo" maxlength="300" placeholder="수유 중 특이사항을 입력해 주세요."></textarea>
+        <textarea v-model="form.memo" maxlength="300" placeholder="수유 중 특이사항을 입력해주세요."></textarea>
       </label>
       <button class="primary" type="submit" :disabled="saving">
-        <span aria-hidden="true">✓</span>
+        <CircleCheck :size="18" aria-hidden="true" />
         {{ saving ? '저장 중' : '기록 저장' }}
       </button>
     </div>

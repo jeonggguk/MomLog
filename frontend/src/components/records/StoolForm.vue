@@ -1,6 +1,16 @@
 <script setup>
 import { reactive, watch } from 'vue'
-import stoolArt from '../../assets/placeholders/stool.svg'
+import stoolArt from '../../assets/placeholders/quick-stool.webp'
+import stoolYellow from '../../assets/placeholders/choice-stool-yellow.webp'
+import stoolBrown from '../../assets/placeholders/choice-stool-brown.webp'
+import stoolGreen from '../../assets/placeholders/choice-stool-green.webp'
+import stoolColorOther from '../../assets/placeholders/choice-stool-color-other.webp'
+import stoolLoose from '../../assets/placeholders/choice-stool-loose.webp'
+import stoolUsual from '../../assets/placeholders/choice-stool-usual.webp'
+import stoolHard from '../../assets/placeholders/choice-stool-hard.webp'
+import stoolSmall from '../../assets/placeholders/choice-stool-small.webp'
+import stoolAmount from '../../assets/placeholders/choice-stool-amount.webp'
+import stoolLarge from '../../assets/placeholders/choice-stool-large.webp'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
@@ -70,10 +80,10 @@ function submit() {
           label="대변 색상"
           :columns="4"
           :options="[
-            { value: 'yellow', label: '노랑', dot: '#f2c14e' },
-            { value: 'brown', label: '갈색', dot: '#a56b3c' },
-            { value: 'green', label: '초록', dot: '#59a85a' },
-            { value: 'other', label: '기타', dot: '#c4b8d4' },
+            { value: 'yellow', label: '노랑', image: stoolYellow },
+            { value: 'brown', label: '갈색', image: stoolBrown },
+            { value: 'green', label: '초록', image: stoolGreen },
+            { value: 'other', label: '기타', image: stoolColorOther },
           ]"
         />
       </div>
@@ -83,9 +93,9 @@ function submit() {
           v-model="form.consistency"
           label="대변 묽기"
           :options="[
-            { value: 'loose', label: '묽음', emoji: '💧' },
-            { value: 'normal', label: '보통', emoji: '💧' },
-            { value: 'hard', label: '단단함', emoji: '💧' },
+            { value: 'loose', label: '묽음', image: stoolLoose },
+            { value: 'normal', label: '보통', image: stoolUsual },
+            { value: 'hard', label: '단단함', image: stoolHard },
           ]"
         />
       </div>
@@ -95,9 +105,9 @@ function submit() {
           v-model="form.amount"
           label="대변 양"
           :options="[
-            { value: 'small', label: '적음', emoji: '💩', scale: '0.9rem' },
-            { value: 'normal', label: '보통', emoji: '💩', scale: '1.25rem' },
-            { value: 'large', label: '많음', emoji: '💩', scale: '1.6rem' },
+            { value: 'small', label: '적음', image: stoolSmall },
+            { value: 'normal', label: '보통', image: stoolAmount },
+            { value: 'large', label: '많음', image: stoolLarge },
           ]"
         />
       </div>

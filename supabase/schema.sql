@@ -9,8 +9,6 @@ create table if not exists public.baby (
   birth_date date,
   birth_time text,
   birth_weight numeric(4, 2),
-  theme text not null default 'light' check (theme in ('light', 'dark')),
-  notifications jsonb not null default '{"enabled": false, "feedingIntervalHours": 3}'::jsonb,
   profile_path text,
   updated_at timestamptz not null default now()
 );
@@ -29,6 +27,9 @@ create table if not exists public.records (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.baby drop column if exists theme;
+alter table public.baby drop column if exists notifications;
 
 create index if not exists records_date_time_idx on public.records (record_date, record_time);
 create index if not exists records_type_date_idx on public.records (type, record_date);

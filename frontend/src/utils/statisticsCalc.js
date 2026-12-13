@@ -146,19 +146,10 @@ export function buildDailyReport(date, records, latestWeight) {
   const ongoing = dayRecords.concat(docs.get(addDays(date, -1)) || []).find((record) => (
     record.type === 'sleep' && record.data.status === 'ongoing' && record.data.startDate <= today
   ))
-  let lastFeedingAt = null
-  for (const [day, dayRecordsOfDay] of docs) {
-    for (const record of dayRecordsOfDay) {
-      if (record.type !== 'feeding') continue
-      const iso = `${day}T${record.time}+09:00`
-      if (!lastFeedingAt || iso > lastFeedingAt) lastFeedingAt = iso
-    }
-  }
   return {
     ...base,
     latestWeight,
     ongoingSleep: ongoing ? { ...ongoing, fileDate: ongoing.fileDate || ongoing.data.startDate } : null,
-    lastFeedingAt,
   }
 }
 

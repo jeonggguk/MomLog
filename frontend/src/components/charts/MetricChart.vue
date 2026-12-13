@@ -16,7 +16,7 @@ const geometry = computed(() => {
   if (!items.length) return null
   const width = 320
   const height = 180
-  const pad = { left: 36, right: 8, top: 12, bottom: 28 }
+  const pad = { left: 36, right: 22, top: 16, bottom: 32 }
   const values = items.map((item) => Number(item.value))
   let min = Math.min(...values)
   let max = Math.max(...values)
@@ -45,7 +45,7 @@ const geometry = computed(() => {
         v-for="tick in geometry.ticks"
         :key="tick.value"
         x1="36"
-        :x2="312"
+        :x2="geometry.width - 8"
         :y1="tick.y"
         :y2="tick.y"
         stroke="#e6def5"
@@ -73,7 +73,7 @@ const geometry = computed(() => {
         v-for="(point, index) in geometry.coords"
         :key="`l-${point.label}`"
         :x="point.x"
-        :y="geometry.height - 8"
+        :y="geometry.height - 12"
         text-anchor="middle"
         font-size="10"
         fill="#5e5674"

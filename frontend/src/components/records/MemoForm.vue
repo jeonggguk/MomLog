@@ -1,6 +1,12 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
-import memoArt from '../../assets/placeholders/memo.svg'
+import memoArt from '../../assets/placeholders/quick-memo.webp'
+import memoBath from '../../assets/placeholders/choice-memo-bath.webp'
+import memoMedication from '../../assets/placeholders/choice-memo-medication.webp'
+import memoVaccination from '../../assets/placeholders/choice-memo-vaccination.webp'
+import memoMedical from '../../assets/placeholders/choice-memo-medical.webp'
+import memoHealth from '../../assets/placeholders/choice-memo-health.webp'
+import memoGeneral from '../../assets/placeholders/choice-memo-general.webp'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
@@ -14,12 +20,12 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'dirty'])
 
 const categories = [
-  { value: 'bath', label: '목욕', emoji: '🛁' },
-  { value: 'medication', label: '투약', emoji: '💊' },
-  { value: 'vaccination', label: '예방접종', emoji: '💉' },
-  { value: 'medical', label: '병원진료', emoji: '🏥' },
-  { value: 'health', label: '건강', emoji: '🩺' },
-  { value: 'general', label: '기타', emoji: '⋯' },
+  { value: 'bath', label: '목욕', image: memoBath },
+  { value: 'medication', label: '투약', image: memoMedication },
+  { value: 'vaccination', label: '예방접종', image: memoVaccination },
+  { value: 'medical', label: '병원진료', image: memoMedical },
+  { value: 'health', label: '건강', image: memoHealth },
+  { value: 'general', label: '기타', image: memoGeneral },
 ]
 
 function categoryOf(record) {
@@ -27,6 +33,13 @@ function categoryOf(record) {
   if (record.type === 'memo') return record.data.category === 'other' ? 'general' : 'general'
   return record.type
 }
+
+// 수정 화면에서는 저장된 기록 종류가 카테고리이므로, 다른 분류로 바꾸지 못하게 둔다.
+const lockedCategory = props.initial ? categoryOf(props.initial) : null
+const categoryOptions = computed(() => categories.map((item) => ({
+  ...item,
+  disabled: lockedCategory != null && item.value !== lockedCategory,
+})))
 
 const draft = !props.initial ? loadDraft('memo') : null
 const form = reactive({
@@ -79,20 +92,21 @@ watch(form, () => {
 }, { deep: true })
 
 function submit() {
+  const category = lockedCategory || form.category
   const base = { date: form.date, time: form.time, memo: form.memo }
-  if (form.category === 'bath') {
+  if (category === 'bath') {
     emit('submit', { ...base, type: 'bath', data: { duration: Number(form.duration) } })
     return
   }
-  if (form.category === 'medication') {
+  if (category === 'medication') {
     emit('submit', { ...base, type: 'medication', data: { name: form.name, dose: form.dose, takenTime: form.time } })
     return
   }
-  if (form.category === 'vaccination') {
+  if (category === 'vaccination') {
     emit('submit', { ...base, type: 'vaccination', data: { vaccine: form.vaccine, organization: form.organization } })
     return
   }
-  if (form.category === 'medical') {
+  if (category === 'medical') {
     emit('submit', {
       ...base,
       type: 'medical',
@@ -105,7 +119,7 @@ function submit() {
     })
     return
   }
-  if (form.category === 'health') {
+  if (category === 'health') {
     emit('submit', { ...base, type: 'health', data: { symptom: form.symptom, detail: form.detail } })
     return
   }
@@ -120,7 +134,7 @@ function submit() {
       <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="기록 시간" />
       <div>
         <p class="field-label">카테고리 (선택사항)</p>
-        <ChoiceGroup v-model="form.category" label="메모 분류" :columns="3" :options="categories" />
+        <ChoiceGroup v-model="form.category" label="메모 분류" :columns="3" :options="categoryOptions" />
       </div>
 
       <label v-if="form.category === 'general'" class="field">

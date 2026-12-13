@@ -1,11 +1,14 @@
 <script setup>
-import { CalendarDays, ChartColumn, House, SquarePen } from 'lucide-vue-next'
+import homeIcon from '../../assets/placeholders/nav-home.webp'
+import recordIcon from '../../assets/placeholders/nav-record.webp'
+import calendarIcon from '../../assets/placeholders/nav-calendar.webp'
+import statsIcon from '../../assets/placeholders/nav-statistics.webp'
 
 const items = [
-  { name: 'dashboard', label: '홈', icon: House },
-  { name: 'record', label: '기록하기', icon: SquarePen },
-  { name: 'calendar', label: '달력', icon: CalendarDays },
-  { name: 'statistics', label: '통계', icon: ChartColumn },
+  { name: 'dashboard', label: '홈', icon: homeIcon },
+  { name: 'record', label: '기록하기', icon: recordIcon, plus: true },
+  { name: 'calendar', label: '달력', icon: calendarIcon },
+  { name: 'statistics', label: '통계', icon: statsIcon },
 ]
 </script>
 
@@ -17,7 +20,10 @@ const items = [
       class="nav-link"
       :to="{ name: item.name }"
     >
-      <component :is="item.icon" :size="22" aria-hidden="true" />
+      <span v-if="item.plus" class="nav-plus" aria-hidden="true">
+        <img :src="item.icon" alt="" />
+      </span>
+      <img v-else class="nav-icon" :src="item.icon" alt="" />
       {{ item.label }}
     </router-link>
   </nav>

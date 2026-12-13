@@ -38,6 +38,8 @@ const formKey = ref(0)
 let stop = () => {}
 
 const activeForm = computed(() => forms[tab.value])
+// 수정으로 들어온 동안에는 다른 기록 종류로 옮기지 않는다.
+const editingLocked = computed(() => Boolean(route.query.id))
 const editForTab = computed(() => {
   if (!editing.value) return null
   const location = route.query.tab || tab.value
@@ -67,6 +69,7 @@ async function loadContext(silent = false) {
 }
 
 function selectTab(id) {
+  if (editingLocked.value) return
   tab.value = id
   dirty.value = false
   router.replace({ query: { ...route.query, tab: id } })
@@ -122,9 +125,9 @@ onBeforeRouteLeave(async () => {
 </script>
 
 <template>
-  <main class="shell">
-    <AppHeader title="기록하기" home />
-    <div class="tab-bar" role="tablist" aria-label="기록 종류">
+  <main class="shell record-shell">
+    <AppHeader title="기록하기" />
+    <div class="tab-bar record-tabs" role="tablist" aria-label="기록 종류">
       <button
         v-for="item in tabs"
         :key="item.id"
@@ -132,6 +135,7 @@ onBeforeRouteLeave(async () => {
         class="tab"
         role="tab"
         :aria-selected="tab === item.id"
+        :disabled="editingLocked && item.id !== tab"
         @click="selectTab(item.id)"
       >
         {{ item.label }}

@@ -17,6 +17,17 @@ const dateLabel = computed(() => {
   return `${year}.${month}.${day} (${weekdays[weekdayIndex(props.date)]})`
 })
 const timeLabel = computed(() => (props.time ? props.time.slice(0, 5) : '시간 선택'))
+
+// 보이는 글자를 눌러도 브라우저 날짜·시간 선택창이 열리게 한다.
+function openPicker(event) {
+  const input = event.currentTarget
+  if (typeof input.showPicker !== 'function') return
+  try {
+    input.showPicker()
+  } catch {
+    input.focus()
+  }
+}
 </script>
 
 <template>
@@ -32,7 +43,9 @@ const timeLabel = computed(() => (props.time ? props.time.slice(0, 5) : '시간 
           type="date"
           required
           :aria-label="`${legend} 날짜`"
+          @click="openPicker"
           @input="emit('update:date', $event.target.value)"
+          @change="emit('update:date', $event.target.value)"
         />
       </label>
       <label class="picker">
@@ -44,7 +57,9 @@ const timeLabel = computed(() => (props.time ? props.time.slice(0, 5) : '시간 
           type="time"
           required
           :aria-label="`${legend} 시간`"
+          @click="openPicker"
           @input="emit('update:time', $event.target.value)"
+          @change="emit('update:time', $event.target.value)"
         />
       </label>
     </div>

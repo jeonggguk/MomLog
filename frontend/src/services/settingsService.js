@@ -1,5 +1,4 @@
 import { assertDate, normalizeTime } from '../utils/dateUtils.js'
-import { validateRecordPayload } from '../utils/recordValidation.js'
 import { raiseSupabaseError, supabase } from './supabaseClient.js'
 
 const PHOTO_BUCKET = 'baby-photos'
@@ -16,14 +15,8 @@ function toBaby(row) {
     birthDate: row?.birth_date || '',
     birthTime: row?.birth_time || '',
     birthWeight: row?.birth_weight == null ? null : Number(row.birth_weight),
-    theme: row?.theme === 'dark' ? 'dark' : 'light',
-    notifications: {
-      enabled: Boolean(row?.notifications?.enabled),
-      feedingIntervalHours: [2, 3, 4].includes(Number(row?.notifications?.feedingIntervalHours))
-        ? Number(row.notifications.feedingIntervalHours)
-        : 3,
-    },
     hasProfileImage: Boolean(row?.profile_path),
+    profileFileName: row?.profile_path || '',
     updatedAt: row?.updated_at || null,
   }
 }
@@ -57,8 +50,6 @@ export async function updateBaby(input) {
     }
     birthWeight = Math.round(birthWeight * 100) / 100
   }
-  const hours = Number(input.notifications?.feedingIntervalHours ?? 3)
-  if (![2, 3, 4].includes(hours)) throw new Error('수유 알림 간격은 2시간, 3시간, 4시간 중에서 고를 수 있습니다.')
   const current = await client().from('baby').select('profile_path').eq('id', 1).maybeSingle()
   raiseSupabaseError(current.error)
   const query = await client().from('baby').upsert({
@@ -67,8 +58,6 @@ export async function updateBaby(input) {
     birth_date: birthDate,
     birth_time: birthTime,
     birth_weight: birthWeight,
-    theme: input.theme === 'dark' ? 'dark' : 'light',
-    notifications: { enabled: Boolean(input.notifications?.enabled), feedingIntervalHours: hours },
     profile_path: current.data?.profile_path || null,
     updated_at: new Date().toISOString(),
   }).select('*').single()
@@ -94,16 +83,36 @@ async function ensureBabyRow() {
   raiseSupabaseError(inserted.error)
 }
 
-export async function uploadPhoto(dataUrl) {
+// 저장 경로는 고정하고, 화면에 보여줄 이름은 사용자가 고른 파일명만 남긴다.
+function displayFileName(fileName) {
+  const base = String(fileName || '').replace(/\\/g, '/').split('/').pop() || ''
+  const cleaned = base.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 120)
+  return cleaned || PHOTO_PATH
+}
+
+// 새 사진을 올리기 전에 버킷에 남아 있는 이전 프로필 사진을 지운다.
+async function removeExistingPhotos() {
+  const bucket = client().storage.from(PHOTO_BUCKET)
+  const listed = await bucket.list('', { limit: 100 })
+  const names = listed.error
+    ? [PHOTO_PATH]
+    : (listed.data || []).filter((item) => item.id && item.name).map((item) => item.name)
+  if (!names.includes(PHOTO_PATH)) names.push(PHOTO_PATH)
+  const removed = await bucket.remove(names)
+  if (removed.error) raiseSupabaseError(removed.error, '기존 사진을 지우지 못했습니다.')
+}
+
+export async function uploadPhoto(dataUrl, fileName) {
   const blob = dataUrlToBlob(dataUrl)
+  await removeExistingPhotos()
   const uploaded = await client().storage.from(PHOTO_BUCKET).upload(PHOTO_PATH, blob, {
-    upsert: true,
     contentType: 'image/jpeg',
+    cacheControl: '0',
   })
   raiseSupabaseError(uploaded.error, '사진을 올리지 못했습니다.')
   await ensureBabyRow()
   const query = await client().from('baby').update({
-    profile_path: PHOTO_PATH,
+    profile_path: displayFileName(fileName),
     updated_at: new Date().toISOString(),
   }).eq('id', 1).select('*').single()
   raiseSupabaseError(query.error)
@@ -122,83 +131,11 @@ export async function deletePhoto() {
 }
 
 export async function fetchPhotoUrl() {
-  const downloaded = await client().storage.from(PHOTO_BUCKET).download(PHOTO_PATH)
+  const downloaded = await client().storage.from(PHOTO_BUCKET).download(
+    PHOTO_PATH,
+    { cacheNonce: Date.now() },
+    { cache: 'no-store' },
+  )
   if (downloaded.error) return ''
   return URL.createObjectURL(downloaded.data)
-}
-
-export async function downloadBackup() {
-  const baby = await fetchBaby()
-  const records = []
-  const pageSize = 1000
-  let from = 0
-  while (true) {
-    const query = await client()
-      .from('records')
-      .select('*')
-      .order('record_date')
-      .order('record_time')
-      .range(from, from + pageSize - 1)
-    raiseSupabaseError(query.error)
-    records.push(...(query.data || []))
-    if ((query.data || []).length < pageSize) break
-    from += pageSize
-  }
-  const payload = {
-    version: 2,
-    exportedAt: new Date().toISOString(),
-    baby: {
-      name: baby.name,
-      birthDate: baby.birthDate,
-      birthTime: baby.birthTime,
-      birthWeight: baby.birthWeight,
-      theme: baby.theme,
-      notifications: baby.notifications,
-    },
-    records,
-  }
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'babylog-backup.json'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
-}
-
-export async function restoreBackup(payload) {
-  if (!payload || payload.version !== 2 || !Array.isArray(payload.records)) {
-    throw new Error('복원 파일 형식을 확인해 주세요. Supabase용 백업 파일이어야 합니다.')
-  }
-  if (payload.records.length > 20000) throw new Error('복원 범위가 너무 큽니다.')
-  const rows = payload.records.map((record) => {
-    const valid = validateRecordPayload({
-      date: record.record_date || record.date,
-      time: record.record_time || record.time,
-      type: record.type,
-      memo: record.memo,
-      data: record.data,
-    })
-    const row = {
-      record_date: valid.date,
-      record_time: valid.time,
-      type: valid.type,
-      memo: valid.memo,
-      data: valid.data,
-    }
-    if (typeof record.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(record.id)) {
-      row.id = record.id
-    }
-    return row
-  })
-  const removed = await client().from('records').delete().not('id', 'is', null)
-  raiseSupabaseError(removed.error, '기존 기록을 비우지 못했습니다.')
-  for (let index = 0; index < rows.length; index += 200) {
-    const inserted = await client().from('records').insert(rows.slice(index, index + 200))
-    raiseSupabaseError(inserted.error, '복원 중 기록을 저장하지 못했습니다.')
-  }
-  if (payload.baby) await updateBaby(payload.baby)
-  return { restored: rows.length }
 }

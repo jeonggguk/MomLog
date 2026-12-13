@@ -1,6 +1,9 @@
 <script setup>
 import { reactive, watch } from 'vue'
-import temperatureArt from '../../assets/placeholders/temperature.svg'
+import temperatureArt from '../../assets/placeholders/quick-temperature.webp'
+import tempEar from '../../assets/placeholders/choice-temp-ear.webp'
+import tempArmpit from '../../assets/placeholders/choice-temp-armpit.webp'
+import tempOther from '../../assets/placeholders/choice-temp-other.webp'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
@@ -76,9 +79,9 @@ function submit() {
           v-model="form.method"
           label="측정 방식"
           :options="[
-            { value: 'ear', label: '귀체온계', emoji: '🌡️' },
-            { value: 'armpit', label: '액와체온계', emoji: '🌡️' },
-            { value: 'other', label: '기타', emoji: '🌡️' },
+            { value: 'ear', label: '귀체온계', image: tempEar },
+            { value: 'armpit', label: '액와체온계', image: tempArmpit },
+            { value: 'other', label: '기타', image: tempOther },
           ]"
         />
       </div>

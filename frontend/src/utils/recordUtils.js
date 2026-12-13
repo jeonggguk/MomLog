@@ -47,7 +47,7 @@ export function recordSummary(record) {
   if (record.type === 'feeding') {
     if (data.feedingType === 'breast') return `모유 ${SIDE[data.breastSide] || ''} ${data.duration || 0}분`.trim()
     if (data.feedingType === 'formula') return `분유 ${data.amount}ml`
-    return `혼합 ${data.amount}ml · ${data.duration}분`
+    return `혼합 ${data.amount}ml · ${SIDE[data.breastSide] || ''} ${data.duration}분`.trim()
   }
   if (record.type === 'diaper' && data.diaperType === 'urine') {
     return `소변 ${URINE[data.status] || ''}${data.changed ? ' · 교체' : ''}`

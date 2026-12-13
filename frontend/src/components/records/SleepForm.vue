@@ -1,6 +1,9 @@
 <script setup>
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
-import sleepArt from '../../assets/placeholders/sleep.svg'
+import sleepArt from '../../assets/placeholders/quick-sleep.webp'
+import sleepStart from '../../assets/placeholders/choice-sleep-start.webp'
+import sleepEnd from '../../assets/placeholders/choice-sleep-end.webp'
+import sleepClock from '../../assets/placeholders/choice-sleep-clock.webp'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
 import { loadDraft, saveDraft } from '../../utils/draftStorage.js'
@@ -33,6 +36,18 @@ watch(form, () => {
   emit('dirty', true)
   if (!props.initial && !props.ongoing) saveDraft('sleep', { memo: form.memo })
 }, { deep: true })
+
+const startedAtLabel = computed(() => {
+  const data = props.ongoing?.data
+  if (!data?.startTime) return ''
+  const time = String(data.startTime).slice(0, 5)
+  // 오늘이 아닌 수면은 날짜를 붙여 언제 잠들었는지 구분한다.
+  if (data.startDate && data.startDate !== seoulToday()) {
+    const [, month, day] = data.startDate.split('-')
+    return `${Number(month)}.${Number(day)} ${time} 시작`
+  }
+  return `${time} 시작`
+})
 
 const elapsed = computed(() => {
   if (!props.ongoing) return null
@@ -104,18 +119,19 @@ function saveManual() {
       </p>
       <div v-if="!initial" class="sleep-actions">
         <button class="sleep-action" type="button" :disabled="saving || Boolean(ongoing)" @click="startNow">
-          <span class="sleep-action-icon" aria-hidden="true">🛏️</span>
+          <img class="sleep-action-icon" :src="sleepStart" alt="" />
           <strong>수면 시작</strong>
-          <small>잠들었나요?</small>
+          <small v-if="ongoing" class="sleep-started-at">{{ startedAtLabel }}</small>
+          <small v-else>잠들었나요?</small>
         </button>
         <button class="sleep-action" type="button" :disabled="saving || !ongoing" @click="endNow">
-          <span class="sleep-action-icon" aria-hidden="true">☀️</span>
+          <img class="sleep-action-icon" :src="sleepEnd" alt="" />
           <strong>수면 종료</strong>
           <small>깨어났나요?</small>
         </button>
       </div>
       <div class="sleep-total" aria-live="polite">
-        <span class="sleep-total-icon" aria-hidden="true">🕒</span>
+        <span class="sleep-total-icon" aria-hidden="true"><img :src="sleepClock" alt="" /></span>
         <div>
           <p>수면 시간</p>
           <small>자동 계산됩니다</small>

@@ -26,6 +26,11 @@ body {
   line-height: 1.9;
 }
 
+/* 여백이 없는 글자는 스크롤·모서리 클립에 아랫획이 잘린다. 아이콘 버튼은 크기가 고정이라 뺀다. */
+:where(h1, h2, h3, p, label, li, time, legend, strong, small, b, span:not([aria-hidden="true"]), a:not(.icon-btn), button:not(.icon-btn)) {
+  padding-bottom: 0.12em;
+}
+
 button,
 input,
 textarea,
@@ -475,6 +480,8 @@ button {
 .home-hero h1 span {
   color: #e56b93;
   font-size: 1.15rem;
+  line-height: 1.6;
+  padding-bottom: 0.16em;
 }
 
 .home-age,
@@ -624,6 +631,7 @@ html[data-theme="dark"] .summary-item small {
   justify-content: center;
   color: #b7adc6;
   line-height: 1.9;
+  padding-bottom: 0.2em;
   font-weight: 700;
 }
 
@@ -793,7 +801,8 @@ html[data-theme="dark"] .summary-item small {
   display: flex;
   gap: 0.2rem;
   overflow-x: auto;
-  padding: 0.15rem 0 0.2rem;
+  /* 가로 스크롤은 세로도 자르므로 탭 글자 아래에 여백을 둔다 */
+  padding: 0.2rem 0 0.45rem;
   background: transparent;
   box-shadow: none;
 }
@@ -975,7 +984,7 @@ html[data-theme="dark"] .summary-item small {
 
 .choice-emoji {
   font-size: 1.25rem;
-  line-height: 1;
+  line-height: 1.45;
 }
 
 .choice-image {
@@ -1940,6 +1949,8 @@ a.summary-item {
 
 .picker span {
   min-width: 0;
+  line-height: 1.8;
+  padding-bottom: 0.22em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2009,7 +2020,7 @@ a.summary-item {
   position: relative;
   max-height: 14rem;
   overflow-y: auto;
-  padding: 0.25rem;
+  padding: 0.45rem 0.25rem;
   border-radius: 1rem;
   background: #f7f5fb;
   scrollbar-width: none;
@@ -2043,6 +2054,8 @@ a.summary-item {
 
 .field-picker-text {
   min-width: 0;
+  line-height: 1.8;
+  padding-bottom: 0.16em;
   pointer-events: none;
 }
 
@@ -2250,6 +2263,7 @@ input[type="range"] {
   display: flex;
   gap: 0.35rem;
   overflow-x: auto;
+  padding-bottom: 0.35rem;
 }
 
 .period-row button {

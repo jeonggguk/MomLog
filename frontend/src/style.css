@@ -26,11 +26,6 @@ body {
   line-height: 1.9;
 }
 
-/* 여백이 없는 글자는 스크롤·모서리 클립에 아랫획이 잘린다. 아이콘 버튼은 크기가 고정이라 뺀다. */
-:where(h1, h2, h3, p, label, li, time, legend, strong, small, b, span:not([aria-hidden="true"]), a:not(.icon-btn), button:not(.icon-btn)) {
-  padding-bottom: 0.12em;
-}
-
 button,
 input,
 textarea,
@@ -41,6 +36,22 @@ select {
 
 button {
   cursor: pointer;
+}
+
+/* 한 줄 글자는 칸 높이의 한가운데에 둔다. 줄 높이를 키우면 글자만 위로 뜬다. */
+button,
+.nav-link,
+.picker,
+.field-picker,
+.tab,
+.choice,
+.time-option,
+.day-btn,
+.page-head h1,
+.stepper strong,
+.field input,
+.split input {
+  line-height: 1;
 }
 
 :focus-visible {
@@ -473,8 +484,7 @@ button {
 .home-hero h1 span {
   color: #e56b93;
   font-size: 1.15rem;
-  line-height: 1.6;
-  padding-bottom: 0.16em;
+  line-height: 1;
 }
 
 .home-age,
@@ -601,8 +611,7 @@ button {
   align-items: flex-end;
   justify-content: center;
   color: #b7adc6;
-  line-height: 1.9;
-  padding-bottom: 0.2em;
+  line-height: 1.15;
   font-weight: 700;
 }
 
@@ -668,9 +677,7 @@ button {
   color: var(--color-ink);
   font-size: 0.92rem;
   font-weight: 700;
-  line-height: 1.8;
-  /* 말줄임용 overflow가 한글 아랫획까지 자르지 않게 줄 안쪽 여백을 둔다 */
-  padding-bottom: 0.2em;
+  line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -812,10 +819,16 @@ button {
   display: none;
 }
 
-.record-tabs .tab {
+.record-tabs .tab,
+.period-row button,
+.schedule-filter {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
+}
+
+.record-tabs .tab {
   gap: 0.22rem;
   flex: none;
   background: #f4f0fb;
@@ -1534,8 +1547,8 @@ a.summary-item {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  line-height: 1.8;
-  padding-block: 0.2em;
+  line-height: 1.15;
+  padding-block: 0.12em;
 }
 
 .schedule-legend i {
@@ -1597,7 +1610,7 @@ a.summary-item {
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.9;
+  line-height: 1.15;
 }
 
 .schedule-stat small {
@@ -1837,8 +1850,7 @@ a.summary-item {
 
 .picker span {
   min-width: 0;
-  line-height: 1.8;
-  padding-bottom: 0.22em;
+  line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1942,8 +1954,7 @@ a.summary-item {
 
 .field-picker-text {
   min-width: 0;
-  line-height: 1.8;
-  padding-bottom: 0.16em;
+  line-height: 1.5;
   pointer-events: none;
 }
 

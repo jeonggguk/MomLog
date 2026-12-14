@@ -1,6 +1,5 @@
 <script setup>
 import { reactive, watch } from 'vue'
-import stoolArt from '../../assets/placeholders/quick-stool.webp'
 import stoolYellow from '../../assets/placeholders/choice-stool-yellow.webp'
 import stoolBrown from '../../assets/placeholders/choice-stool-brown.webp'
 import stoolGreen from '../../assets/placeholders/choice-stool-green.webp'
@@ -14,6 +13,7 @@ import stoolLarge from '../../assets/placeholders/choice-stool-large.webp'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
+import SaveMark from './SaveMark.vue'
 import { loadDraft, saveDraft } from '../../utils/draftStorage.js'
 import { seoulToday, seoulTime } from '../../utils/dateUtils.js'
 
@@ -70,9 +70,16 @@ function submit() {
 
 <template>
   <form class="form-card" @submit.prevent="submit">
-    <FormIntro title="배변 기록" subtitle="대변 본 내용을 기록해 주세요" :image="stoolArt" />
+    <FormIntro>
+      <template #save>
+        <button class="primary record-save" type="submit" :disabled="saving">
+          <SaveMark />
+          {{ saving ? '저장 중' : '기록 저장' }}
+        </button>
+      </template>
+    </FormIntro>
     <div class="stack">
-      <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="발생 시간" />
+      <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="날짜 및 시간" />
       <div>
         <p class="field-label">대변 상태</p>
         <ChoiceGroup
@@ -119,10 +126,6 @@ function submit() {
         <span class="field-label">메모 (선택사항)</span>
         <textarea v-model="form.memo" maxlength="300" placeholder="대변 상태에 대한 메모를 입력해 주세요."></textarea>
       </label>
-      <button class="primary" type="submit" :disabled="saving">
-        <span aria-hidden="true">✓</span>
-        {{ saving ? '저장 중' : '기록 저장' }}
-      </button>
     </div>
   </form>
 </template>

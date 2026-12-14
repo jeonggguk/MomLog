@@ -1,7 +1,6 @@
 <script setup>
-import { CircleCheck, Clock } from 'lucide-vue-next'
+import { Clock } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
-import feedingArt from '../../assets/placeholders/quick-feeding.webp'
 import breastIcon from '../../assets/placeholders/type-breast.webp'
 import formulaIcon from '../../assets/placeholders/type-formula.webp'
 import mixedIcon from '../../assets/placeholders/type-mixed.webp'
@@ -11,6 +10,7 @@ import sideRightIcon from '../../assets/placeholders/side-right.webp'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
+import SaveMark from './SaveMark.vue'
 import { loadDraft, loadPref, saveDraft, savePref } from '../../utils/draftStorage.js'
 import { seoulToday, seoulTime } from '../../utils/dateUtils.js'
 
@@ -109,7 +109,14 @@ function submit() {
 
 <template>
   <form class="form-card" @submit.prevent="submit">
-    <FormIntro title="수유 기록" :image="feedingArt" />
+    <FormIntro>
+      <template #save>
+        <button class="primary record-save" type="submit" :disabled="saving">
+          <SaveMark />
+          {{ saving ? '저장 중' : '기록 저장' }}
+        </button>
+      </template>
+    </FormIntro>
     <div class="stack">
       <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="날짜 및 시간" />
       <div>
@@ -165,10 +172,6 @@ function submit() {
         <span class="field-label">메모 (선택사항)</span>
         <textarea v-model="form.memo" maxlength="300" placeholder="수유 중 특이사항을 입력해주세요."></textarea>
       </label>
-      <button class="primary" type="submit" :disabled="saving">
-        <CircleCheck :size="18" aria-hidden="true" />
-        {{ saving ? '저장 중' : '기록 저장' }}
-      </button>
     </div>
   </form>
 </template>

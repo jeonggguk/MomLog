@@ -1,13 +1,13 @@
 <script setup>
-import homeIcon from '../../assets/placeholders/nav-home.webp'
-import recordIcon from '../../assets/placeholders/nav-record.webp'
-import calendarIcon from '../../assets/placeholders/nav-calendar.webp'
-import statsIcon from '../../assets/placeholders/nav-statistics.webp'
+import homeIcon from '../../assets/icons/nav-home.svg?raw'
+import recordIcon from '../../assets/icons/nav-record.svg?raw'
+import scheduleIcon from '../../assets/icons/nav-schedule.svg?raw'
+import statsIcon from '../../assets/icons/nav-statistics.svg?raw'
 
 const items = [
   { name: 'dashboard', label: '홈', icon: homeIcon },
-  { name: 'record', label: '기록하기', icon: recordIcon, plus: true },
-  { name: 'calendar', label: '달력', icon: calendarIcon },
+  { name: 'record', label: '기록하기', icon: recordIcon },
+  { name: 'calendar', label: '일과표', icon: scheduleIcon },
   { name: 'statistics', label: '통계', icon: statsIcon },
 ]
 </script>
@@ -20,10 +20,7 @@ const items = [
       class="nav-link"
       :to="{ name: item.name }"
     >
-      <span v-if="item.plus" class="nav-plus" aria-hidden="true">
-        <img :src="item.icon" alt="" />
-      </span>
-      <img v-else class="nav-icon" :src="item.icon" alt="" />
+      <span class="nav-icon" aria-hidden="true" v-html="item.icon"></span>
       {{ item.label }}
     </router-link>
   </nav>

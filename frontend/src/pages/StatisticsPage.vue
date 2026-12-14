@@ -5,11 +5,12 @@ import feedIcon from '../assets/placeholders/status-feeding.webp'
 import sleepIcon from '../assets/placeholders/status-sleep.webp'
 import weightIcon from '../assets/placeholders/status-weight.webp'
 import AppHeader from '../components/common/AppHeader.vue'
+import DateTimePicker from '../components/common/DateTimePicker.vue'
 import MetricChart from '../components/charts/MetricChart.vue'
 import { fetchRange } from '../services/statisticsService.js'
 import { useRecordStore } from '../stores/recordStore.js'
-import { chartLabel, formatClockFromMinutes } from '../utils/calculationUtils.js'
-import { diffDays, rangeFromPreset, seoulToday } from '../utils/dateUtils.js'
+import { chartLabel, formatClockFromMinutes, formatOneDecimal, formatRoundedCount } from '../utils/calculationUtils.js'
+import { diffDays, formatDottedDate, formatDuration, rangeFromPreset, seoulToday } from '../utils/dateUtils.js'
 
 const records = useRecordStore()
 const metric = ref('feeding')
@@ -38,21 +39,60 @@ const activeRange = computed(() => {
 })
 const activeMetric = computed(() => metrics.find((item) => item.id === metric.value))
 
+function mlText(value) {
+  return `${formatOneDecimal(value || 0) ?? '0'}ml`
+}
+
 const feedingPoints = computed(() => (report.value?.days || [])
   .filter((day) => day.feedingAmountMl != null)
-  .map((day) => ({ label: chartLabel(day.date), value: day.feedingAmountMl })))
+  .map((day) => ({
+    label: chartLabel(day.date),
+    date: day.date,
+    value: day.feedingAmountMl,
+    formulaText: mlText(day.formulaAmountMl),
+    breastText: day.breastAmountMl > 0 ? mlText(day.breastAmountMl) : formatDuration(day.breastMinutes || 0),
+  })))
 const sleepPoints = computed(() => (report.value?.days || [])
   .filter((day) => day.sleepMinutes != null)
-  .map((day) => ({ label: chartLabel(day.date), value: Math.round(day.sleepMinutes / 6) / 10 })))
-const urinePoints = computed(() => (report.value?.days || [])
-  .filter((day) => day.urineCount != null)
-  .map((day) => ({ label: chartLabel(day.date), value: day.urineCount })))
-const stoolPoints = computed(() => (report.value?.days || [])
-  .filter((day) => day.stoolCount != null)
-  .map((day) => ({ label: chartLabel(day.date), value: day.stoolCount })))
+  .map((day) => ({
+    label: chartLabel(day.date),
+    date: day.date,
+    value: Math.round(day.sleepMinutes / 6) / 10,
+    sleepText: formatClockFromMinutes(day.sleepMinutes),
+  })))
+const diaperSeries = computed(() => {
+  const days = report.value?.days || []
+  const pointsFor = (key) => days
+    .filter((day) => day[key] != null)
+    .map((day) => ({
+      label: chartLabel(day.date),
+      date: day.date,
+      value: day[key],
+      urineText: day.urineCount != null ? `${day.urineCount}회` : '없음',
+      stoolText: day.stoolCount != null ? `${day.stoolCount}회` : '없음',
+    }))
+  return [
+    { label: '소변', color: '#3b82f6', points: pointsFor('urineCount') },
+    { label: '대변', color: '#c08457', points: pointsFor('stoolCount') },
+  ]
+})
 const weightPoints = computed(() => (report.value?.weights || [])
-  .filter((item) => !item.birth)
-  .map((item) => ({ label: chartLabel(item.date), value: item.kg })))
+  .filter((item) => !item.birth && item.kg != null)
+  .map((item) => ({
+    label: chartLabel(item.date),
+    date: item.date,
+    time: item.time || '',
+    value: item.kg,
+    weightText: `${item.kg}kg`,
+  })))
+
+// 그래프에 찍을 기록이 없으면 0으로 채우지 않는다는 안내를 숨긴다.
+const chartHasPoints = computed(() => {
+  if (metric.value === 'diaper') return diaperSeries.value.some((line) => line.points.length)
+  if (metric.value === 'sleep') return sleepPoints.value.length > 0
+  if (metric.value === 'weight') return weightPoints.value.length > 0
+  return feedingPoints.value.length > 0
+})
 
 const donut = computed(() => {
   const breast = report.value?.summary.breastPercent
@@ -86,19 +126,21 @@ onUnmounted(() => stop())
 </script>
 
 <template>
-  <main class="shell stats-page">
-    <AppHeader title="상세 통계" />
-    <div class="tab-bar" role="tablist" aria-label="통계 항목">
+  <main class="shell stats-page pinned-shell">
+    <AppHeader title="통계" />
+    <div class="tab-bar record-tabs" role="tablist" aria-label="통계 항목">
       <button v-for="item in metrics" :key="item.id" type="button" class="tab" role="tab" :aria-selected="metric === item.id" @click="metric = item.id">
+        <img :src="item.icon" alt="" />
         {{ item.label }}
       </button>
     </div>
+    <div class="pane-scroll">
     <div class="period-row section-gap">
       <button v-for="item in presets" :key="item.id" type="button" :aria-pressed="preset === item.id" @click="preset = item.id">{{ item.label }}</button>
     </div>
-    <div v-if="preset === 'custom'" class="split section-gap">
-      <label class="field"><span class="field-label">시작일</span><input v-model="custom.startDate" type="date" /></label>
-      <label class="field"><span class="field-label">종료일</span><input v-model="custom.endDate" type="date" /></label>
+    <div v-if="preset === 'custom'" class="split section-gap stats-range">
+      <DateTimePicker v-model:date="custom.startDate" date-only legend="시작일" />
+      <DateTimePicker v-model:date="custom.endDate" date-only legend="종료일" />
     </div>
     <p v-if="error" class="error section-gap" role="alert">{{ error }}</p>
     <section class="card section-gap">
@@ -106,14 +148,34 @@ onUnmounted(() => stop())
         <img :src="activeMetric.icon" alt="" width="28" height="28" />
         {{ activeMetric.label }} 추이
       </h2>
-      <MetricChart v-if="metric === 'feeding'" :points="feedingPoints" kind="bar" unit="ml" color="#6aa7ff" label="하루 수유량" />
-      <MetricChart v-else-if="metric === 'sleep'" :points="sleepPoints" kind="line" unit="시간" color="#7c5cff" label="하루 수면 시간" />
-      <div v-else-if="metric === 'diaper'" class="stack">
-        <MetricChart :points="urinePoints" kind="bar" unit="회" color="#3b82f6" label="소변 횟수" />
-        <MetricChart :points="stoolPoints" kind="bar" unit="회" color="#c08457" label="대변 횟수" />
-      </div>
-      <MetricChart v-else :points="weightPoints" kind="line" unit="kg" color="#5b35c8" label="체중" />
-      <p class="hint">기록이 없는 날은 0으로 채우지 않습니다.</p>
+      <MetricChart v-if="metric === 'feeding'" :points="feedingPoints" kind="bar" unit="ml" color="#6aa7ff" label="하루 수유량" selectable>
+        <template #detail="{ point }">
+          <p class="chart-tip-date">{{ formatDottedDate(point.date) }}</p>
+          <p>분유 {{ point.formulaText }}</p>
+          <p>모유 {{ point.breastText }}</p>
+        </template>
+      </MetricChart>
+      <MetricChart v-else-if="metric === 'sleep'" :points="sleepPoints" kind="bar" unit="시간" color="#7c5cff" label="하루 수면 시간" selectable>
+        <template #detail="{ point }">
+          <p class="chart-tip-date">{{ formatDottedDate(point.date) }}</p>
+          <p>수면 {{ point.sleepText }}</p>
+        </template>
+      </MetricChart>
+      <MetricChart v-else-if="metric === 'diaper'" kind="line" unit="회" label="소변과 대변 횟수" :series="diaperSeries" selectable>
+        <template #detail="{ point }">
+          <p class="chart-tip-date">{{ formatDottedDate(point.date) }}</p>
+          <p>소변 {{ point.urineText }}</p>
+          <p>대변 {{ point.stoolText }}</p>
+        </template>
+      </MetricChart>
+      <MetricChart v-else :points="weightPoints" kind="bar" unit="kg" color="#5b35c8" label="체중" selectable>
+        <template #detail="{ point }">
+          <p class="chart-tip-date">{{ formatDottedDate(point.date) }}</p>
+          <p v-if="point.time">{{ point.time }}</p>
+          <p>체중 {{ point.weightText }}</p>
+        </template>
+      </MetricChart>
+      <p v-if="chartHasPoints" class="hint">기록이 없는 날은 0으로 채우지 않습니다.</p>
     </section>
 
     <section v-if="metric === 'feeding'" class="card section-gap">
@@ -130,14 +192,15 @@ onUnmounted(() => stop())
           <p class="hint">혼합 수유는 모유와 분유에 반씩 나눠 횟수로 계산합니다. 모유 섭취량은 추정하지 않습니다.</p>
         </div>
       </div>
-      <p v-else class="empty">수유 기록이 쌓이면 비율이 보여요.</p>
+      <p v-else class="hint chart-empty">수유 기록이 쌓이면 비율이 보여요.</p>
     </section>
 
     <section class="stat-grid">
-      <article class="stat-tile"><span>하루 평균 수유량</span><strong>{{ report?.summary.avgFeedingAmountMl ?? '없음' }}<small v-if="report?.summary.avgFeedingAmountMl != null">ml</small></strong></article>
+      <article class="stat-tile"><span>하루 평균 수유량</span><strong>{{ formatOneDecimal(report?.summary.avgFeedingAmountMl) ?? '없음' }}<small v-if="report?.summary.avgFeedingAmountMl != null">ml</small></strong></article>
       <article class="stat-tile"><span>평균 수유 간격</span><strong>{{ formatClockFromMinutes(report?.summary.avgFeedingIntervalMinutes) }}</strong></article>
       <article class="stat-tile"><span>하루 평균 수면</span><strong>{{ formatClockFromMinutes(report?.summary.avgSleepMinutes) }}</strong></article>
-      <article class="stat-tile"><span>소변 / 대변</span><strong>{{ report?.summary.avgUrineCount ?? '없음' }} / {{ report?.summary.avgStoolCount ?? '없음' }}</strong></article>
+      <article class="stat-tile"><span>소변 / 대변</span><strong>{{ formatRoundedCount(report?.summary.avgUrineCount) ?? '없음' }} / {{ formatRoundedCount(report?.summary.avgStoolCount) ?? '없음' }}</strong></article>
     </section>
+    </div>
   </main>
 </template>

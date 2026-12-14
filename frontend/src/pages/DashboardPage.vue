@@ -1,20 +1,17 @@
 <script setup>
-import { CalendarDays, ChevronRight, Zap } from 'lucide-vue-next'
+import { CalendarDays, Zap } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import babyArt from '../assets/placeholders/baby.webp'
-import settingsIcon from '../assets/placeholders/settings.webp'
+import settingsIcon from '../assets/icons/nav-settings.svg?raw'
 import diaperIcon from '../assets/placeholders/status-diaper.webp'
 import feedIcon from '../assets/placeholders/status-feeding.webp'
 import sleepIcon from '../assets/placeholders/status-sleep.webp'
 import weightIcon from '../assets/placeholders/status-weight.webp'
 import QuickRecordButtons from '../components/dashboard/QuickRecordButtons.vue'
-import RecentRecords from '../components/dashboard/RecentRecords.vue'
 import SummaryCard from '../components/dashboard/SummaryCard.vue'
 import { fetchDaily } from '../services/statisticsService.js'
 import { useBabyStore } from '../stores/babyStore.js'
 import { useRecordStore } from '../stores/recordStore.js'
 import { ageLabel, formatDuration, formatKoreanDate, seoulToday } from '../utils/dateUtils.js'
-import { displayTime } from '../utils/recordUtils.js'
 
 const baby = useBabyStore()
 const records = useRecordStore()
@@ -23,12 +20,10 @@ const error = ref('')
 let stop = () => {}
 
 const stats = computed(() => records.todayStats || {})
-const recent = computed(() => {
+const hasTodayRecord = computed(() => {
   const bundle = records.todayBundle
-  if (!bundle) return []
-  return [...bundle.records, ...bundle.carryoverSleep]
-    .sort((a, b) => displayTime(b, today).localeCompare(displayTime(a, today)))
-    .slice(0, 8)
+  if (!bundle) return false
+  return bundle.records.length > 0 || bundle.carryoverSleep.length > 0
 })
 const weightDetail = computed(() => {
   const weight = stats.value.latestWeight
@@ -46,14 +41,6 @@ async function load(silent = false) {
   }
 }
 
-async function removeRecord(record) {
-  try {
-    await records.remove(record)
-  } catch (err) {
-    error.value = err.message
-  }
-}
-
 onMounted(async () => {
   await load()
   stop = records.onRefresh(() => load(true))
@@ -63,12 +50,11 @@ onUnmounted(() => stop())
 
 <template>
   <main class="shell home-shell">
-    <header class="home-hero">
-      <!-- 대문 사진. 같은 경로의 baby.webp를 바꾸면 이 배너가 교체된다. -->
-      <img class="home-banner" :src="baby.photoUrl || babyArt" alt="아기 사진" />
+    <header class="home-hero" :class="{ 'has-photo': baby.photoUrl }">
+      <!-- 프로필 사진이 없으면 #A199DD 배경만 보이고, 투명 배경 사진은 그 위에 올라간다. -->
+      <img v-if="baby.photoUrl" class="home-banner" :src="baby.photoUrl" alt="" />
       <router-link class="home-settings" to="/settings" aria-label="설정">
-        <!-- 임시 그림. assets/placeholders/settings.webp를 바꾸면 이 아이콘이 교체된다. -->
-        <img :src="settingsIcon" alt="" width="20" height="20" />
+        <span class="home-settings-icon" aria-hidden="true" v-html="settingsIcon"></span>
       </router-link>
       <div class="home-copy">
         <div class="home-hearts" aria-hidden="true">
@@ -85,7 +71,7 @@ onUnmounted(() => stop())
       <section class="home-section" aria-labelledby="today-title">
         <div class="home-section-head">
           <h2 id="today-title"><CalendarDays :size="18" aria-hidden="true" /> 오늘의 현황</h2>
-          <span v-if="recent.length || stats.ongoingSleep" class="badge"><i class="badge-dot" aria-hidden="true"></i>오늘 기록 중</span>
+          <span v-if="hasTodayRecord || stats.ongoingSleep" class="badge"><i class="badge-dot" aria-hidden="true"></i>오늘 기록 중</span>
         </div>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <div class="summary-grid">
@@ -105,16 +91,6 @@ onUnmounted(() => stop())
           <h2 id="quick-title"><Zap :size="18" aria-hidden="true" /> 빠른 기록하기</h2>
         </div>
         <QuickRecordButtons />
-      </section>
-
-      <section class="home-section home-panel-block" aria-labelledby="recent-title">
-        <div class="home-section-head">
-          <h2 id="recent-title"><Zap :size="18" aria-hidden="true" /> 최근 기록</h2>
-          <router-link class="text-link home-more" :to="{ name: 'daily', params: { date: today } }">
-            전체보기 <ChevronRight :size="16" aria-hidden="true" />
-          </router-link>
-        </div>
-        <RecentRecords :records="recent" :view-date="today" @remove="removeRecord" />
       </section>
     </section>
   </main>

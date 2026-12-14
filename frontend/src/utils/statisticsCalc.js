@@ -38,6 +38,13 @@ export function groupByDate(records) {
 export function summarizeDay(date, records, previousRecords, now) {
   const feedings = records.filter((record) => record.type === 'feeding')
   const amounts = feedings.map((record) => record.data.amount).filter((amount) => typeof amount === 'number')
+  // 기록된 양만 분유로 보고, 모유 양은 추정하지 않는다. 모유는 수유 시간으로 남긴다.
+  const measured = (type) => feedings
+    .filter((record) => record.data?.feedingType === type && typeof record.data?.amount === 'number')
+    .reduce((sum, record) => sum + record.data.amount, 0)
+  const nursing = (type) => feedings
+    .filter((record) => record.data?.feedingType === type && typeof record.data?.duration === 'number')
+    .reduce((sum, record) => sum + record.data.duration, 0)
   const diapers = records.filter((record) => record.type === 'diaper')
   const urine = diapers.filter((record) => record.data.diaperType === 'urine')
   const stool = diapers.filter((record) => record.data.diaperType === 'stool')
@@ -57,6 +64,9 @@ export function summarizeDay(date, records, previousRecords, now) {
   return {
     date,
     feedingAmountMl: amounts.length ? amounts.reduce((sum, amount) => sum + amount, 0) : null,
+    formulaAmountMl: measured('formula') + measured('mixed'),
+    breastAmountMl: measured('breast'),
+    breastMinutes: nursing('breast') + nursing('mixed'),
     feedingCount: feedings.length ? feedings.length : null,
     breastCount: feedings.filter((record) => record.data.feedingType === 'breast').length,
     formulaCount: feedings.filter((record) => record.data.feedingType === 'formula').length,

@@ -1,11 +1,10 @@
 <script setup>
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
-import sleepArt from '../../assets/placeholders/quick-sleep.webp'
 import sleepStart from '../../assets/placeholders/choice-sleep-start.webp'
 import sleepEnd from '../../assets/placeholders/choice-sleep-end.webp'
-import sleepClock from '../../assets/placeholders/choice-sleep-clock.webp'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
+import SaveMark from './SaveMark.vue'
 import { loadDraft, saveDraft } from '../../utils/draftStorage.js'
 import { formatDuration, seoulToday, seoulTime } from '../../utils/dateUtils.js'
 
@@ -112,26 +111,35 @@ function saveManual() {
 
 <template>
   <form class="form-card" @submit.prevent="saveManual">
-    <FormIntro title="수면 기록" subtitle="수면한 시간을 기록해 주세요" :image="sleepArt" />
+    <FormIntro>
+      <template #save>
+        <button v-if="manual || initial" class="primary record-save" type="submit" :disabled="saving">
+          <SaveMark />
+          {{ saving ? '저장 중' : '기록 저장' }}
+        </button>
+      </template>
+    </FormIntro>
     <div class="stack">
       <p v-if="ongoing && !initial" class="banner" role="status">
         지금 자는 중이에요. {{ formatDuration(elapsed) }}째입니다. 새로 재우는 기록은 깬 뒤에 남길 수 있어요.
       </p>
-      <div v-if="!initial" class="sleep-actions">
-        <button class="sleep-action" type="button" :disabled="saving || Boolean(ongoing)" @click="startNow">
-          <img class="sleep-action-icon" :src="sleepStart" alt="" />
-          <strong>수면 시작</strong>
-          <small v-if="ongoing" class="sleep-started-at">{{ startedAtLabel }}</small>
-          <small v-else>잠들었나요?</small>
-        </button>
-        <button class="sleep-action" type="button" :disabled="saving || !ongoing" @click="endNow">
-          <img class="sleep-action-icon" :src="sleepEnd" alt="" />
-          <strong>수면 종료</strong>
-          <small>깨어났나요?</small>
-        </button>
+      <div v-if="!initial">
+        <p class="field-label">수면 측정</p>
+        <div class="sleep-actions">
+          <button class="sleep-action" type="button" :disabled="saving || Boolean(ongoing)" @click="startNow">
+            <img class="sleep-action-icon" :src="sleepStart" alt="" />
+            <strong>수면 시작</strong>
+            <small v-if="ongoing" class="sleep-started-at">{{ startedAtLabel }}</small>
+            <small v-else>잠들었나요?</small>
+          </button>
+          <button class="sleep-action" type="button" :disabled="saving || !ongoing" @click="endNow">
+            <img class="sleep-action-icon" :src="sleepEnd" alt="" />
+            <strong>수면 종료</strong>
+            <small>깨어났나요?</small>
+          </button>
+        </div>
       </div>
       <div class="sleep-total" aria-live="polite">
-        <span class="sleep-total-icon" aria-hidden="true"><img :src="sleepClock" alt="" /></span>
         <div>
           <p>수면 시간</p>
           <small>자동 계산됩니다</small>
@@ -149,10 +157,6 @@ function saveManual() {
         <span class="field-label">메모 (선택사항)</span>
         <textarea v-model="form.memo" maxlength="300" placeholder="수면 중 특이사항을 입력해 주세요."></textarea>
       </label>
-      <button v-if="manual || initial" class="primary" type="submit" :disabled="saving">
-        <span aria-hidden="true">✓</span>
-        {{ saving ? '저장 중' : '기록 저장' }}
-      </button>
     </div>
   </form>
 </template>

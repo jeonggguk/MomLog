@@ -1,6 +1,12 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import feedIcon from '../assets/placeholders/quick-feeding.webp'
+import memoIcon from '../assets/placeholders/quick-memo.webp'
+import sleepIcon from '../assets/placeholders/quick-sleep.webp'
+import stoolIcon from '../assets/placeholders/quick-stool.webp'
+import tempIcon from '../assets/placeholders/quick-temperature.webp'
+import urineIcon from '../assets/placeholders/quick-urine.webp'
 import AppHeader from '../components/common/AppHeader.vue'
 import FeedingForm from '../components/records/FeedingForm.vue'
 import MemoForm from '../components/records/MemoForm.vue'
@@ -8,18 +14,18 @@ import SleepForm from '../components/records/SleepForm.vue'
 import StoolForm from '../components/records/StoolForm.vue'
 import TemperatureForm from '../components/records/TemperatureForm.vue'
 import UrineForm from '../components/records/UrineForm.vue'
-import { confirmDialog, toast } from '../composables/useFeedback.js'
+import { toast } from '../composables/useFeedback.js'
 import { fetchDay, fetchOngoingSleep } from '../services/recordService.js'
 import { useRecordStore } from '../stores/recordStore.js'
 import { clearDraft } from '../utils/draftStorage.js'
 
 const tabs = [
-  { id: 'feeding', label: '수유' },
-  { id: 'urine', label: '소변' },
-  { id: 'stool', label: '대변' },
-  { id: 'sleep', label: '수면' },
-  { id: 'temperature', label: '체온' },
-  { id: 'memo', label: '메모' },
+  { id: 'feeding', label: '수유', icon: feedIcon },
+  { id: 'urine', label: '소변', icon: urineIcon },
+  { id: 'stool', label: '대변', icon: stoolIcon },
+  { id: 'sleep', label: '수면', icon: sleepIcon },
+  { id: 'temperature', label: '체온', icon: tempIcon },
+  { id: 'memo', label: '메모', icon: memoIcon },
 ]
 const forms = { feeding: FeedingForm, urine: UrineForm, stool: StoolForm, sleep: SleepForm, temperature: TemperatureForm, memo: MemoForm }
 const draftNames = { feeding: 'feeding', urine: 'urine', stool: 'stool', sleep: 'sleep', temperature: 'temperature', memo: 'memo' }
@@ -32,12 +38,28 @@ const editing = ref(null)
 const ongoing = ref(null)
 const ready = ref(false)
 const saving = ref(false)
+const deleting = ref(false)
 const error = ref('')
 const dirty = ref(false)
 const formKey = ref(0)
 let stop = () => {}
 
 const activeForm = computed(() => forms[tab.value])
+const editor = reactive({
+  get canDelete() {
+    return Boolean(editing.value) && tabOf(editing.value) === tab.value
+  },
+  get deleting() {
+    return deleting.value
+  },
+  get busy() {
+    return saving.value || deleting.value
+  },
+  remove() {
+    return removeRecord()
+  },
+})
+provide('recordEditor', editor)
 // 수정으로 들어온 동안에는 다른 기록 종류로 옮기지 않는다.
 const editingLocked = computed(() => Boolean(route.query.id))
 const editForTab = computed(() => {
@@ -76,6 +98,7 @@ function selectTab(id) {
 }
 
 async function save(payload) {
+  if (saving.value || deleting.value) return
   saving.value = true
   error.value = ''
   const editingThisTab = Boolean(editing.value) && tabOf(editing.value) === tab.value
@@ -105,6 +128,23 @@ async function save(payload) {
   }
 }
 
+async function removeRecord() {
+  if (!editing.value || saving.value || deleting.value) return
+  deleting.value = true
+  error.value = ''
+  try {
+    const removed = await records.remove(editing.value)
+    if (!removed) return
+    dirty.value = false
+    clearDraft(draftNames[tab.value])
+    router.back()
+  } catch (err) {
+    error.value = err.message
+  } finally {
+    deleting.value = false
+  }
+}
+
 watch(() => route.query.id, () => loadContext())
 onMounted(async () => {
   await loadContext()
@@ -113,20 +153,11 @@ onMounted(async () => {
   })
 })
 onUnmounted(() => stop())
-
-onBeforeRouteLeave(async () => {
-  if (!dirty.value) return true
-  return confirmDialog({
-    title: '작성을 그만둘까요?',
-    message: '입력하던 내용은 이 기기에 잠시 남겨 두어, 같은 탭으로 돌아오면 이어서 쓸 수 있어요.',
-    confirmLabel: '나가기',
-  })
-})
 </script>
 
 <template>
   <main class="shell record-shell">
-    <AppHeader title="기록하기" />
+    <AppHeader title="기록하기" home />
     <div class="tab-bar record-tabs" role="tablist" aria-label="기록 종류">
       <button
         v-for="item in tabs"
@@ -138,6 +169,7 @@ onBeforeRouteLeave(async () => {
         :disabled="editingLocked && item.id !== tab"
         @click="selectTab(item.id)"
       >
+        <img :src="item.icon" alt="" />
         {{ item.label }}
       </button>
     </div>

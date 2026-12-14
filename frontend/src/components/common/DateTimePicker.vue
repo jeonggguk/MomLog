@@ -1,15 +1,18 @@
 <script setup>
 import { Calendar, Clock } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { weekdayIndex } from '../../utils/dateUtils.js'
+import PickerModal from './PickerModal.vue'
 
 const props = defineProps({
   date: { type: String, required: true },
-  time: { type: String, required: true },
+  time: { type: String, default: '' },
   legend: { type: String, default: '날짜와 시간' },
+  dateOnly: { type: Boolean, default: false },
 })
 const emit = defineEmits(['update:date', 'update:time'])
 
+const open = ref('')
 const weekdays = ['일', '월', '화', '수', '목', '금', '토']
 const dateLabel = computed(() => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(props.date)) return '날짜 선택'
@@ -18,15 +21,9 @@ const dateLabel = computed(() => {
 })
 const timeLabel = computed(() => (props.time ? props.time.slice(0, 5) : '시간 선택'))
 
-// 보이는 글자를 눌러도 브라우저 날짜·시간 선택창이 열리게 한다.
-function openPicker(event) {
-  const input = event.currentTarget
-  if (typeof input.showPicker !== 'function') return
-  try {
-    input.showPicker()
-  } catch {
-    input.focus()
-  }
+function apply(payload) {
+  if (payload.date) emit('update:date', payload.date)
+  if (payload.time) emit('update:time', payload.time)
 }
 </script>
 
@@ -34,34 +31,31 @@ function openPicker(event) {
   <fieldset class="picker-set">
     <legend class="legend">{{ legend }}</legend>
     <div class="split">
-      <label class="picker">
+      <button type="button" class="picker" :aria-label="`${legend} 날짜`" @click="open = 'date'">
         <Calendar :size="18" aria-hidden="true" />
-        <span aria-hidden="true">{{ dateLabel }}</span>
-        <input
-          class="picker-native"
-          :value="date"
-          type="date"
-          required
-          :aria-label="`${legend} 날짜`"
-          @click="openPicker"
-          @input="emit('update:date', $event.target.value)"
-          @change="emit('update:date', $event.target.value)"
-        />
-      </label>
-      <label class="picker">
+        <span>{{ dateLabel }}</span>
+      </button>
+      <button v-if="!dateOnly" type="button" class="picker" :aria-label="`${legend} 시간`" @click="open = 'time'">
         <Clock :size="18" aria-hidden="true" />
-        <span aria-hidden="true">{{ timeLabel }}</span>
-        <input
-          class="picker-native"
-          :value="time"
-          type="time"
-          required
-          :aria-label="`${legend} 시간`"
-          @click="openPicker"
-          @input="emit('update:time', $event.target.value)"
-          @change="emit('update:time', $event.target.value)"
-        />
-      </label>
+        <span>{{ timeLabel }}</span>
+      </button>
     </div>
+    <PickerModal
+      :open="open === 'date'"
+      mode="date"
+      :date="date"
+      title="날짜 선택"
+      @close="open = ''"
+      @pick="apply"
+    />
+    <PickerModal
+      v-if="!dateOnly"
+      :open="open === 'time'"
+      mode="time"
+      :time="time"
+      title="시간 선택"
+      @close="open = ''"
+      @pick="apply"
+    />
   </fieldset>
 </template>

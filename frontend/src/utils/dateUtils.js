@@ -106,6 +106,11 @@ export function formatShortDate(dateStr) {
   return `${Number(month)}.${Number(day)} (${WEEKDAYS[weekdayIndex(dateStr)]})`
 }
 
+export function formatDottedDate(dateStr) {
+  const [year, month, day] = dateStr.split('-')
+  return `${year}.${Number(month)}.${Number(day)} (${WEEKDAYS[weekdayIndex(dateStr)]})`
+}
+
 export function formatDuration(minutes) {
   if (minutes == null || Number.isNaN(minutes)) return '기록 없음'
   const rounded = Math.max(0, Math.round(minutes))

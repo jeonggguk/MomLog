@@ -1,6 +1,5 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
-import memoArt from '../../assets/placeholders/quick-memo.webp'
 import memoBath from '../../assets/placeholders/choice-memo-bath.webp'
 import memoMedication from '../../assets/placeholders/choice-memo-medication.webp'
 import memoVaccination from '../../assets/placeholders/choice-memo-vaccination.webp'
@@ -10,6 +9,7 @@ import memoGeneral from '../../assets/placeholders/choice-memo-general.webp'
 import ChoiceGroup from '../common/ChoiceGroup.vue'
 import DateTimePicker from '../common/DateTimePicker.vue'
 import FormIntro from './FormIntro.vue'
+import SaveMark from './SaveMark.vue'
 import { loadDraft, saveDraft } from '../../utils/draftStorage.js'
 import { seoulToday, seoulTime } from '../../utils/dateUtils.js'
 
@@ -129,11 +129,18 @@ function submit() {
 
 <template>
   <form class="form-card" @submit.prevent="submit">
-    <FormIntro title="메모 기록" subtitle="기타 내용을 기록해 주세요" :image="memoArt" />
+    <FormIntro>
+      <template #save>
+        <button class="primary record-save" type="submit" :disabled="saving">
+          <SaveMark />
+          {{ saving ? '저장 중' : '기록 저장' }}
+        </button>
+      </template>
+    </FormIntro>
     <div class="stack">
-      <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="기록 시간" />
+      <DateTimePicker v-model:date="form.date" v-model:time="form.time" legend="날짜 및 시간" />
       <div>
-        <p class="field-label">카테고리 (선택사항)</p>
+        <p class="field-label">카테고리</p>
         <ChoiceGroup v-model="form.category" label="메모 분류" :columns="3" :options="categoryOptions" />
       </div>
 
@@ -157,7 +164,7 @@ function submit() {
         <label class="field"><span class="field-label">병원명</span><input v-model="form.hospital" required maxlength="60" /></label>
         <label class="field"><span class="field-label">진료 내용</span><textarea v-model="form.diagnosis" required maxlength="200"></textarea></label>
         <label class="field"><span class="field-label">처방 및 안내 (선택)</span><textarea v-model="form.prescription" maxlength="300"></textarea></label>
-        <label class="field"><span class="field-label">다음 방문 예정일 (선택)</span><input v-model="form.nextVisit" type="date" /></label>
+        <DateTimePicker v-model:date="form.nextVisit" date-only legend="다음 방문 예정일 (선택)" />
       </template>
       <template v-if="form.category === 'health'">
         <div>
@@ -182,10 +189,6 @@ function submit() {
         <textarea v-model="form.memo" maxlength="500" :required="form.category === 'general'" placeholder="기록할 내용을 입력해 주세요."></textarea>
         <span class="counter">{{ contentCount }} / 500</span>
       </label>
-      <button class="primary" type="submit" :disabled="saving">
-        <span aria-hidden="true">✓</span>
-        {{ saving ? '저장 중' : '기록 저장' }}
-      </button>
     </div>
   </form>
 </template>

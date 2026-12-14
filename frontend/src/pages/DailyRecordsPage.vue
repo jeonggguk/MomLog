@@ -2,11 +2,15 @@
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import feedIcon from '../assets/placeholders/quick-feeding.webp'
+import sleepIcon from '../assets/placeholders/quick-sleep.webp'
+import stoolIcon from '../assets/placeholders/quick-stool.webp'
+import urineIcon from '../assets/placeholders/quick-urine.webp'
 import AppHeader from '../components/common/AppHeader.vue'
 import { fetchDay } from '../services/recordService.js'
 import { fetchDaily } from '../services/statisticsService.js'
 import { useRecordStore } from '../stores/recordStore.js'
-import { addDays, formatDuration, formatShortDate, seoulToday } from '../utils/dateUtils.js'
+import { addDays, formatDuration, formatKoreanDate, seoulToday } from '../utils/dateUtils.js'
 import { displayTime, editLocation, recordGlyph, recordSummary, recordTitle } from '../utils/recordUtils.js'
 
 const route = useRoute()
@@ -18,6 +22,13 @@ const error = ref('')
 let stop = () => {}
 
 const date = computed(() => (typeof route.params.date === 'string' && route.params.date) || seoulToday())
+const heading = computed(() => formatKoreanDate(date.value))
+const summaryCards = computed(() => [
+  { label: '수유량', value: `${stats.value?.feedingAmountMl || 0} ml`, detail: `(${stats.value?.feedingCount || 0}회)`, icon: feedIcon, tone: 'tone-feed' },
+  { label: '수면 시간', value: formatDuration(stats.value?.sleepMinutes || 0), detail: '', icon: sleepIcon, tone: 'tone-sleep' },
+  { label: '대변 횟수', value: `${stats.value?.stoolCount || 0}회`, detail: '', icon: stoolIcon, tone: 'tone-stool' },
+  { label: '소변 횟수', value: `${stats.value?.urineCount || 0}회`, detail: '', icon: urineIcon, tone: 'tone-urine' },
+])
 const timeline = computed(() => {
   if (!bundle.value) return []
   return [...bundle.value.records, ...bundle.value.carryoverSleep]
@@ -39,15 +50,6 @@ function move(amount) {
   router.push({ name: 'daily', params: { date: addDays(date.value, amount) } })
 }
 
-async function removeRecord(record) {
-  try {
-    const removed = await records.remove(record)
-    if (removed) await load(true)
-  } catch (err) {
-    error.value = err.message
-  }
-}
-
 watch(date, () => load())
 onMounted(async () => {
   await load()
@@ -57,19 +59,26 @@ onUnmounted(() => stop())
 </script>
 
 <template>
-  <main class="shell">
+  <main class="shell pinned-shell">
     <AppHeader title="날짜별 기록" />
-    <div class="card date-switch">
-      <button type="button" class="icon-btn" aria-label="이전 날짜" @click="move(-1)"><ChevronLeft aria-hidden="true" /></button>
-      <strong>{{ formatShortDate(date) }}</strong>
-      <button type="button" class="icon-btn" aria-label="다음 날짜" @click="move(1)"><ChevronRight aria-hidden="true" /></button>
+    <div class="date-switch schedule-switch daily-date">
+      <button type="button" class="icon-btn" aria-label="이전 날" @click="move(-1)">
+        <ChevronLeft :size="20" aria-hidden="true" />
+      </button>
+      <strong>{{ heading }}</strong>
+      <button type="button" class="icon-btn" aria-label="다음 날" @click="move(1)">
+        <ChevronRight :size="20" aria-hidden="true" />
+      </button>
     </div>
-    <div class="chips">
-      <article class="chip"><span>수유량</span><strong>{{ stats?.feedingAmountMl || 0 }}ml</strong><small>수유 {{ stats?.feedingCount || 0 }}회</small></article>
-      <article class="chip"><span>소변</span><strong>{{ stats?.urineCount || 0 }}회</strong></article>
-      <article class="chip"><span>대변</span><strong>{{ stats?.stoolCount || 0 }}회</strong></article>
-      <article class="chip"><span>수면</span><strong>{{ formatDuration(stats?.sleepMinutes || 0) }}</strong></article>
-    </div>
+    <div class="pane-scroll">
+    <ul class="schedule-stats daily-summary">
+      <li v-for="item in summaryCards" :key="item.label" class="schedule-stat" :class="item.tone">
+        <img :src="item.icon" alt="" width="32" height="32" />
+        <span>{{ item.label }}</span>
+        <strong>{{ item.value }}</strong>
+        <small v-if="item.detail">{{ item.detail }}</small>
+      </li>
+    </ul>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <section class="card" aria-labelledby="timeline-title">
       <h2 id="timeline-title">시간순 기록</h2>
@@ -85,11 +94,11 @@ onUnmounted(() => stop())
           </div>
           <div class="row-actions">
             <router-link class="icon-btn" :to="editLocation(record)" :aria-label="`${recordTitle(record)} 수정`">✏️</router-link>
-            <button type="button" class="icon-btn" :aria-label="`${recordTitle(record)} 삭제`" @click="removeRecord(record)">🗑️</button>
           </div>
         </li>
       </ul>
       <p v-else class="empty">이 날짜에는 아직 기록이 없어요.</p>
     </section>
+    </div>
   </main>
 </template>

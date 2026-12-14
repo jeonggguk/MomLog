@@ -3,12 +3,14 @@ import { Calendar, Clock } from 'lucide-vue-next'
 import { onMounted, reactive, ref } from 'vue'
 import babyArt from '../assets/placeholders/baby.webp'
 import AppHeader from '../components/common/AppHeader.vue'
+import PickerModal from '../components/common/PickerModal.vue'
 import { confirmDialog, toast } from '../composables/useFeedback.js'
 import { useBabyStore } from '../stores/babyStore.js'
 
 const baby = useBabyStore()
 const error = ref('')
 const saving = ref(false)
+const picker = ref('')
 const form = reactive({
   name: '',
   birthDate: '',
@@ -34,14 +36,9 @@ function toMeridiem(value) {
   return `${hour}:${String(minute).padStart(2, '0')} ${period}`
 }
 
-function openNativePicker(event) {
-  const input = event.currentTarget
-  if (typeof input.showPicker !== 'function') return
-  try {
-    input.showPicker()
-  } catch {
-    // 선택기가 이미 열려 있으면 브라우저 기본 동작을 그대로 둔다.
-  }
+function applyPicker(payload) {
+  if (payload.date) form.birthDate = payload.date
+  if (payload.time) form.birthTime = payload.time
 }
 
 onMounted(async () => {
@@ -142,22 +139,22 @@ async function removePhoto() {
         </div>
       </div>
       <label class="field"><span class="field-label">아기 이름</span><input v-model="form.name" maxlength="20" placeholder="홍길동" /></label>
-      <label class="field">
+      <div class="field">
         <span class="field-label">출생일</span>
-        <span class="field-picker">
-          <span class="field-picker-text" :class="{ 'is-placeholder': !form.birthDate }" aria-hidden="true">{{ form.birthDate || '2026-01-01' }}</span>
+        <button type="button" class="field-picker" @click="picker = 'date'">
+          <span class="field-picker-text" :class="{ 'is-placeholder': !form.birthDate }">{{ form.birthDate || '2026-01-01' }}</span>
           <Calendar :size="18" aria-hidden="true" />
-          <input class="picker-native" type="date" autocomplete="bday" :value="form.birthDate" @click="openNativePicker" @input="form.birthDate = $event.target.value" />
-        </span>
-      </label>
-      <label class="field">
+        </button>
+      </div>
+      <div class="field">
         <span class="field-label">출생 시간 (선택)</span>
-        <span class="field-picker">
-          <span class="field-picker-text" :class="{ 'is-placeholder': !form.birthTime }" aria-hidden="true">{{ form.birthTime ? toMeridiem(form.birthTime) : '12:00 AM' }}</span>
+        <button type="button" class="field-picker" @click="picker = 'time'">
+          <span class="field-picker-text" :class="{ 'is-placeholder': !form.birthTime }">{{ form.birthTime ? toMeridiem(form.birthTime) : '12:00 AM' }}</span>
           <Clock :size="18" aria-hidden="true" />
-          <input class="picker-native" type="time" step="60" :value="form.birthTime" @click="openNativePicker" @input="form.birthTime = $event.target.value" />
-        </span>
-      </label>
+        </button>
+      </div>
+      <PickerModal :open="picker === 'date'" mode="date" :date="form.birthDate" title="출생일" @close="picker = ''" @pick="applyPicker" />
+      <PickerModal :open="picker === 'time'" mode="time" :time="form.birthTime" title="출생 시간" @close="picker = ''" @pick="applyPicker" />
       <label class="field">
         <span class="field-label">출생 체중 (kg)</span>
         <input v-model="form.birthWeight" type="number" min="0.5" max="8" step="0.01" inputmode="decimal" placeholder="3.75" />

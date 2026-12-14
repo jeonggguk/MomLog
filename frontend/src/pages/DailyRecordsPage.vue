@@ -7,6 +7,7 @@ import sleepIcon from '../assets/placeholders/quick-sleep.webp'
 import stoolIcon from '../assets/placeholders/quick-stool.webp'
 import urineIcon from '../assets/placeholders/quick-urine.webp'
 import AppHeader from '../components/common/AppHeader.vue'
+import RecordDetailIcon from '../components/common/RecordDetailIcon.vue'
 import { fetchDay } from '../services/recordService.js'
 import { fetchDaily } from '../services/statisticsService.js'
 import { useRecordStore } from '../stores/recordStore.js'
@@ -93,7 +94,9 @@ onUnmounted(() => stop())
             </p>
           </div>
           <div class="row-actions">
-            <router-link class="icon-btn" :to="editLocation(record)" :aria-label="`${recordTitle(record)} 수정`">✏️</router-link>
+            <router-link class="icon-btn timeline-detail" :to="editLocation(record)" :aria-label="`${recordTitle(record)} 상세 보기`">
+              <RecordDetailIcon />
+            </router-link>
           </div>
         </li>
       </ul>

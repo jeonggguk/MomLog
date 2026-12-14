@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import diaperIcon from '../assets/placeholders/status-diaper.webp'
 import feedIcon from '../assets/placeholders/status-feeding.webp'
 import sleepIcon from '../assets/placeholders/status-sleep.webp'
@@ -10,12 +11,31 @@ import MetricChart from '../components/charts/MetricChart.vue'
 import { fetchRange } from '../services/statisticsService.js'
 import { useRecordStore } from '../stores/recordStore.js'
 import { chartLabel, formatClockFromMinutes, formatOneDecimal, formatRoundedCount } from '../utils/calculationUtils.js'
-import { diffDays, formatDottedDate, formatDuration, rangeFromPreset, seoulToday } from '../utils/dateUtils.js'
+import { assertDate, diffDays, formatDottedDate, formatDuration, rangeFromPreset, seoulToday } from '../utils/dateUtils.js'
+import { queryMatches, restoredFromHistory } from '../utils/viewState.js'
 
+const METRICS = ['feeding', 'sleep', 'diaper', 'weight']
+const PRESETS = ['7d', '30d', '90d', 'custom']
 const records = useRecordStore()
-const metric = ref('feeding')
-const preset = ref('7d')
-const custom = ref({ startDate: rangeFromPreset('7d').startDate, endDate: seoulToday() })
+const route = useRoute()
+const router = useRouter()
+
+function readView(query) {
+  const preset = PRESETS.includes(query.preset) ? query.preset : '7d'
+  const start = assertDate(query.start).ok ? query.start : rangeFromPreset('7d').startDate
+  const end = assertDate(query.end).ok ? query.end : seoulToday()
+  return {
+    metric: METRICS.includes(query.metric) ? query.metric : 'feeding',
+    preset,
+    custom: { startDate: start, endDate: end },
+  }
+}
+
+const initialView = readView(route.query)
+const metric = ref(initialView.metric)
+const preset = ref(initialView.preset)
+const custom = ref(initialView.custom)
+let applying = false
 const report = ref(null)
 const error = ref('')
 let stop = () => {}
@@ -117,11 +137,61 @@ async function load(silent = false) {
   }
 }
 
+function viewQuery() {
+  const query = { metric: metric.value, preset: preset.value }
+  if (preset.value === 'custom') {
+    query.start = custom.value.startDate
+    query.end = custom.value.endDate
+  }
+  return query
+}
+
+function hasViewQuery(query) {
+  return Boolean(query.metric || query.preset || query.start || query.end)
+}
+
+async function applyView(view) {
+  applying = true
+  metric.value = view.metric
+  preset.value = view.preset
+  custom.value = view.custom
+  await nextTick()
+  applying = false
+}
+
+async function rememberView() {
+  const query = viewQuery()
+  if (route.name === 'statistics' && !queryMatches(route.query, query)) {
+    await router.replace({ name: 'statistics', query })
+  }
+}
+
+function sameView(view) {
+  return metric.value === view.metric
+    && preset.value === view.preset
+    && custom.value.startDate === view.custom.startDate
+    && custom.value.endDate === view.custom.endDate
+}
+
+async function enterView() {
+  if (route.name !== 'statistics') return
+  const back = restoredFromHistory()
+  if (window.history.state?.replaced && !back) return
+  const view = readView(back || hasViewQuery(route.query) ? route.query : {})
+  if (!sameView(view)) await applyView(view)
+  await rememberView()
+}
+
 watch([preset, custom], () => load(), { deep: true })
+watch([metric, preset, custom], () => {
+  if (!applying) rememberView()
+}, { deep: true })
+watch(() => route.fullPath, () => enterView())
 onMounted(async () => {
   await load()
   stop = records.onRefresh(() => load(true))
 })
+onActivated(() => enterView())
 onUnmounted(() => stop())
 </script>
 
@@ -139,8 +209,8 @@ onUnmounted(() => stop())
       <button v-for="item in presets" :key="item.id" type="button" :aria-pressed="preset === item.id" @click="preset = item.id">{{ item.label }}</button>
     </div>
     <div v-if="preset === 'custom'" class="split section-gap stats-range">
-      <DateTimePicker v-model:date="custom.startDate" date-only legend="시작일" />
-      <DateTimePicker v-model:date="custom.endDate" date-only legend="종료일" />
+      <DateTimePicker :date="custom.startDate" date-only legend="시작일" @update:date="custom = { ...custom, startDate: $event }" />
+      <DateTimePicker :date="custom.endDate" date-only legend="종료일" @update:date="custom = { ...custom, endDate: $event }" />
     </div>
     <p v-if="error" class="error section-gap" role="alert">{{ error }}</p>
     <section class="card section-gap">

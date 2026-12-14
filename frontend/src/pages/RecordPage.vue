@@ -145,7 +145,22 @@ async function removeRecord() {
   }
 }
 
-watch(() => route.query.id, () => loadContext())
+watch(() => route.fullPath, () => {
+  if (route.name !== 'record') return
+  const nextTab = tabs.some((item) => item.id === route.query.tab) ? route.query.tab : 'feeding'
+  if (!route.query.id) {
+    const wasEditing = Boolean(editing.value)
+    editing.value = null
+    tab.value = nextTab
+    if (wasEditing) loadContext()
+    return
+  }
+  if (editing.value?.id === route.query.id && tab.value === nextTab) return
+  editing.value = null
+  ready.value = false
+  tab.value = nextTab
+  loadContext()
+})
 onMounted(async () => {
   await loadContext()
   stop = records.onRefresh(() => {

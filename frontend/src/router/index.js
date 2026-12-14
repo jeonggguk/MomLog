@@ -19,7 +19,8 @@ const router = createRouter({
     { path: '/settings', name: 'settings', component: SettingsPage },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
-  scrollBehavior() {
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
     return { top: 0 }
   },
 })

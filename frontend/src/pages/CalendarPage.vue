@@ -3,7 +3,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import calendarIcon from '../assets/icons/tab-calendar.svg?raw'
 import scheduleIcon from '../assets/icons/tab-schedule.svg?raw'
 import timelineIcon from '../assets/icons/tab-timeline.svg?raw'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import DaySchedule from '../components/calendar/DaySchedule.vue'
 import AppHeader from '../components/common/AppHeader.vue'
 import { fetchDay } from '../services/recordService.js'
@@ -11,23 +12,57 @@ import { fetchCalendar } from '../services/statisticsService.js'
 import RecentRecords from '../components/dashboard/RecentRecords.vue'
 import { displayTime } from '../utils/recordUtils.js'
 import { useRecordStore } from '../stores/recordStore.js'
-import { addDays, formatDuration, formatKoreanDate, monthLabel, seoulParts, shiftMonth, weekdayIndex } from '../utils/dateUtils.js'
+import { addDays, assertDate, formatDuration, formatKoreanDate, monthLabel, seoulParts, shiftMonth, weekdayIndex } from '../utils/dateUtils.js'
+import { queryMatches, restoredFromHistory } from '../utils/viewState.js'
 
 const viewTabs = [
   { id: 'schedule', label: '일과표', icon: scheduleIcon },
   { id: 'calendar', label: '달력', icon: calendarIcon },
   { id: 'timeline', label: '타임라인', icon: timelineIcon },
 ]
+const FILTER_IDS = ['breast', 'formula', 'mixed', 'urine', 'stool', 'sleep', 'other']
 const records = useRecordStore()
+const route = useRoute()
+const router = useRouter()
 const today = seoulParts().date
-const tab = ref('schedule')
-const cursor = ref({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) })
-const selected = ref(today)
+
+function dateFromQuery(value) {
+  return assertDate(value).ok ? value : today
+}
+
+function monthFromQuery(value, date) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(value || ''))
+  const year = Number(match?.[1])
+  const month = Number(match?.[2])
+  if (match && month >= 1 && month <= 12) return { year, month }
+  return { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) }
+}
+
+function filtersFromQuery(value) {
+  return String(value || '').split(',').filter((id) => FILTER_IDS.includes(id))
+}
+
+function readView(query) {
+  const date = dateFromQuery(query.date)
+  return {
+    tab: viewTabs.some((item) => item.id === query.tab) ? query.tab : 'schedule',
+    date,
+    cursor: monthFromQuery(query.month, date),
+    filters: filtersFromQuery(query.filter),
+  }
+}
+
+const initialView = readView(route.query)
+const tab = ref(initialView.tab)
+const cursor = ref(initialView.cursor)
+const selected = ref(initialView.date)
+const filters = ref(initialView.filters)
 const marks = ref([])
 const dayBundle = ref(null)
 const error = ref('')
 let stop = () => {}
 let dayToken = 0
+let applying = false
 
 const markMap = computed(() => new Map(marks.value.map((day) => [day.date, day])))
 const cells = computed(() => {
@@ -63,6 +98,7 @@ async function load(silent = false) {
 async function loadDay(silent = false) {
   const token = ++dayToken
   const date = selected.value
+  if (!silent) dayBundle.value = null
   try {
     const day = records.tagDay(await fetchDay(date))
     if (token !== dayToken) return
@@ -85,8 +121,59 @@ function shiftDay(amount) {
   }
 }
 
+function viewQuery() {
+  const month = `${cursor.value.year}-${String(cursor.value.month).padStart(2, '0')}`
+  const query = { tab: tab.value, date: selected.value, month }
+  if (filters.value.length) query.filter = filters.value.join(',')
+  return query
+}
+
+function hasViewQuery(query) {
+  return Boolean(query.tab || query.date || query.month || query.filter)
+}
+
+async function applyView(view) {
+  applying = true
+  tab.value = view.tab
+  selected.value = view.date
+  cursor.value = view.cursor
+  filters.value = view.filters
+  await nextTick()
+  applying = false
+}
+
+async function rememberView() {
+  const query = viewQuery()
+  if (route.name === 'calendar' && !queryMatches(route.query, query)) {
+    await router.replace({ name: 'calendar', query })
+  }
+}
+
+function sameView(view) {
+  return tab.value === view.tab
+    && selected.value === view.date
+    && filters.value.join(',') === view.filters.join(',')
+    && cursor.value.year === view.cursor.year
+    && cursor.value.month === view.cursor.month
+}
+
+async function enterView() {
+  if (route.name !== 'calendar') return
+  const back = restoredFromHistory()
+  if (window.history.state?.replaced && !back) return
+  const view = readView(back || hasViewQuery(route.query) ? route.query : {})
+  if (!sameView(view)) await applyView(view)
+  await rememberView()
+}
+
+const viewSnapshot = computed(() => JSON.stringify(viewQuery()))
+
 watch(cursor, () => load(), { deep: true })
 watch(selected, () => loadDay())
+watch(viewSnapshot, () => {
+  if (!applying) rememberView()
+})
+watch(() => route.fullPath, () => enterView())
 onMounted(async () => {
   await Promise.all([load(), loadDay()])
   stop = records.onRefresh(() => {
@@ -94,6 +181,7 @@ onMounted(async () => {
     loadDay(true)
   })
 })
+onActivated(() => enterView())
 onUnmounted(() => stop())
 </script>
 
@@ -129,6 +217,8 @@ onUnmounted(() => stop())
       :date="selected"
       :records="dayBundle?.records || []"
       :carryover="dayBundle?.carryoverSleep || []"
+      :filters="filters"
+      @update:filters="filters = $event"
     />
     <p v-if="tab === 'schedule' && error" class="error section-gap" role="alert">{{ error }}</p>
     <section v-if="tab === 'calendar'" class="card calendar-board">

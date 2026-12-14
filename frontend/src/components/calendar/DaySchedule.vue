@@ -1,6 +1,6 @@
 <script setup>
 import { Lightbulb } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import cheerArt from '../../assets/placeholders/schedule-cheer.webp'
 import breastIcon from '../../assets/placeholders/type-breast.webp'
 import feedIcon from '../../assets/placeholders/quick-feeding.webp'
@@ -21,7 +21,9 @@ const props = defineProps({
   date: { type: String, required: true },
   records: { type: Array, default: () => [] },
   carryover: { type: Array, default: () => [] },
+  filters: { type: Array, default: () => [] },
 })
+const emit = defineEmits(['update:filters'])
 const CENTER = 180
 const INNER = 40
 const OUTER = 146
@@ -49,27 +51,26 @@ const FILTERS = [
 ]
 
 // 비어 있으면 전체. 종류를 여러 개 켜면 그 기록만 겹쳐 보여 준다.
-const selected = ref([])
 const selectedKinds = computed(() => {
-  if (!selected.value.length) return null
-  const ids = new Set(selected.value)
+  if (!props.filters.length) return null
+  const ids = new Set(props.filters)
   return FILTERS.filter((item) => ids.has(item.id)).flatMap((item) => item.kinds)
 })
 
 function isOn(id) {
-  if (id === 'all') return selected.value.length === 0
-  return selected.value.includes(id)
+  if (id === 'all') return props.filters.length === 0
+  return props.filters.includes(id)
 }
 
 function toggleFilter(id) {
   if (id === 'all') {
-    selected.value = []
+    emit('update:filters', [])
     return
   }
-  const next = new Set(selected.value)
+  const next = new Set(props.filters)
   if (next.has(id)) next.delete(id)
   else next.add(id)
-  selected.value = [...next]
+  emit('update:filters', [...next])
 }
 
 const heading = computed(() => formatKoreanDate(props.date))
@@ -106,8 +107,8 @@ const filteredStats = computed(() => {
   ]
 })
 const visibleStats = computed(() => {
-  if (!selected.value.length) return stats.value
-  const ids = new Set(selected.value)
+  if (!props.filters.length) return stats.value
+  const ids = new Set(props.filters)
   return filteredStats.value.filter((item) => ids.has(item.id))
 })
 const wedges = computed(() => props.records.concat(props.carryover).flatMap((record) => (
@@ -146,8 +147,8 @@ const visibleWedges = computed(() => {
 
 const clockLabel = computed(() => {
   const item = summary.value
-  if (selected.value.length) {
-    const labels = FILTERS.filter((entry) => selected.value.includes(entry.id)).map((entry) => entry.label)
+  if (props.filters.length) {
+    const labels = FILTERS.filter((entry) => props.filters.includes(entry.id)).map((entry) => entry.label)
     return `${heading.value} 일과. ${labels.join(', ')}만 표시`
   }
   return `${heading.value} 일과. 수유 ${item.feedingAmountMl || 0}밀리리터 ${item.feedingCount || 0}회, 수면 ${formatDuration(item.sleepMinutes || 0)}, 대변 ${item.stoolCount || 0}회, 소변 ${item.urineCount || 0}회`

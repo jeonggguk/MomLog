@@ -1,6 +1,7 @@
 <script setup>
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { monthLabel, seoulParts, seoulTime, shiftMonth, weekdayIndex } from '../../utils/dateUtils.js'
 
 const props = defineProps({
@@ -11,6 +12,9 @@ const props = defineProps({
   title: { type: String, default: '' },
 })
 const emit = defineEmits(['close', 'pick'])
+const route = useRoute()
+const router = useRouter()
+const PICKER_HASH = '#picker'
 
 const weekdays = ['일', '월', '화', '수', '목', '금', '토']
 const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'))
@@ -23,6 +27,7 @@ const panel = ref(null)
 const hourList = ref(null)
 const minuteList = ref(null)
 let previous = null
+let historyOpen = false
 
 const heading = computed(() => props.title || (props.mode === 'time' ? '시간 선택' : '날짜 선택'))
 const cells = computed(() => {
@@ -81,10 +86,37 @@ function onKey(event) {
   }
 }
 
+function closeFromHistory() {
+  historyOpen = false
+  if (props.open) emit('close')
+}
+
+watch(() => route.hash, (hash) => {
+  if (historyOpen && hash !== PICKER_HASH) closeFromHistory()
+})
+
 watch(() => props.open, async (open) => {
   if (!open) {
     if (previous instanceof HTMLElement) previous.focus()
+    if (historyOpen && route.hash === PICKER_HASH) {
+      historyOpen = false
+      router.back()
+    }
     return
+  }
+  // 뒤로 가면 화면이 아니라 이 모달만 닫히도록 방문 기록을 하나 쌓는다.
+  if (route.hash !== PICKER_HASH) {
+    historyOpen = true
+    router.push({
+      name: route.name,
+      params: { ...route.params },
+      query: { ...route.query },
+      hash: PICKER_HASH,
+    }).catch(() => {
+      historyOpen = false
+    })
+  } else {
+    historyOpen = true
   }
   previous = document.activeElement
   const date = /^\d{4}-\d{2}-\d{2}$/.test(props.date) ? props.date : seoulParts().date

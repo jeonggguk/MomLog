@@ -54,7 +54,13 @@ onErrorCaptured(() => {
       <code>VITE_SUPABASE_URL</code>과 <code>VITE_SUPABASE_ANON_KEY</code>를 넣고 개발 서버를 다시 실행해 주세요.
     </p>
   </main>
-  <router-view v-else id="main" />
+  <div v-else id="main">
+    <router-view v-slot="{ Component }">
+      <keep-alive>
+        <component :is="Component" />
+      </keep-alive>
+    </router-view>
+  </div>
   <BottomNavigation v-if="configured && !crashed" />
   <div v-if="toastState.message" class="toast-wrap">
     <p class="toast" role="status">{{ toastState.message }}</p>

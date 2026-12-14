@@ -110,7 +110,6 @@ button {
   box-shadow: 0 10px 30px rgba(91, 53, 200, 0.08);
 }
 
-.hero-top,
 .page-head,
 .row-between {
   display: flex;
@@ -174,16 +173,11 @@ button {
   box-shadow: 0 8px 24px rgba(92, 70, 150, 0.06);
 }
 
-.overlap {
-  margin-top: -1.3rem;
-}
-
 .section-gap {
   margin-top: 0.85rem;
 }
 
-.card h2,
-.section-label {
+.card h2 {
   font-size: 1rem;
   font-weight: 800;
 }
@@ -305,7 +299,6 @@ button {
 .tone-diaper { background: #eef3fb; }
 .tone-sleep { background: #f3efff; }
 .tone-weight { background: #eaf7f1; }
-.tone-temp { background: #fff0f3; }
 
 .quick-grid {
   grid-template-columns: repeat(3, 1fr);
@@ -539,15 +532,6 @@ button {
   color: #7c5cff;
 }
 
-.home-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.05rem;
-  color: #7a7194;
-  font-size: 0.88rem;
-  text-decoration: none;
-}
-
 .summary-item {
   display: flex;
   flex-direction: row;
@@ -595,19 +579,6 @@ button {
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.9;
-}
-
-html[data-theme="dark"] .summary-item {
-  color: var(--color-ink);
-}
-
-html[data-theme="dark"] .summary-item .summary-copy strong {
-  color: #f4f0fb;
-}
-
-html[data-theme="dark"] .summary-item .summary-label,
-html[data-theme="dark"] .summary-item small {
-  color: var(--color-muted);
 }
 
 .timeline {
@@ -882,7 +853,7 @@ html[data-theme="dark"] .summary-item small {
 }
 
 .form-card h2 {
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   font-weight: 800;
 }
 
@@ -896,26 +867,6 @@ html[data-theme="dark"] .summary-item small {
   justify-content: flex-end;
   gap: 0.6rem;
   align-items: center;
-}
-
-.form-card-title {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.form-card h2 {
-  font-size: 1.15rem;
-}
-
-.form-art {
-  width: 1.7rem;
-  height: 1.7rem;
-  object-fit: contain;
-  border-radius: 0;
-  flex: none;
-  background: transparent;
 }
 
 .stack {
@@ -1005,15 +956,6 @@ html[data-theme="dark"] .summary-item small {
   cursor: not-allowed;
 }
 
-.choice-grid.choice-pill .choice {
-  flex-direction: column;
-  min-height: 5.4rem;
-  padding: 0.7rem 0.4rem;
-  gap: 0.35rem;
-  border-radius: 0.95rem;
-  background: #fff;
-}
-
 .choice-grid.choice-compact .choice {
   flex-direction: row;
   min-height: 3rem;
@@ -1024,13 +966,6 @@ html[data-theme="dark"] .summary-item small {
 .amount-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-bottom: 0.5rem;
-}
-
-.choice-grid.choice-pill .choice[aria-checked="true"],
-.choice-grid.choice-pill .choice[aria-pressed="true"] {
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-  color: #fff;
 }
 
 a.summary-item {
@@ -1391,8 +1326,7 @@ a.summary-item {
   text-align: center;
 }
 
-.banner a,
-.text-link {
+.banner a {
   color: inherit;
   font-weight: 800;
 }
@@ -1458,48 +1392,6 @@ a.summary-item {
 
 .date-switch strong {
   text-align: center;
-}
-
-.daily-switch {
-  padding: 0.1rem 0.2rem;
-  border-radius: 1.15rem;
-}
-
-.daily-switch strong {
-  font-size: 1.02rem;
-  letter-spacing: -0.02em;
-}
-
-.daily-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.55rem;
-  margin: 0.7rem 0 0.85rem;
-}
-
-.daily-stat {
-  min-width: 0;
-  border-radius: 1.05rem;
-  padding: 0.7rem 0.6rem 0.65rem;
-  background: #faf8ff;
-}
-
-.daily-stat span,
-.daily-stat small {
-  display: block;
-  color: var(--color-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.9;
-}
-
-.daily-stat strong {
-  display: block;
-  margin: 0.28rem 0 0.08rem;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.9;
 }
 
 .tone-stool { background: #f8f1ea; }
@@ -1850,10 +1742,6 @@ a.summary-item {
 .dot-sleep { background: #7c5cff; }
 .dot-health { background: #e11d48; }
 .dot-other { background: #94a3b8; }
-
-.danger {
-  color: #be123c;
-}
 
 .temp-readout-row {
   display: flex;
@@ -2281,16 +2169,6 @@ input[type="range"] {
 .period-row button[aria-pressed="true"] {
   background: var(--color-brand);
   color: white;
-}
-
-.login-card {
-  margin-top: 1rem;
-}
-
-.role-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

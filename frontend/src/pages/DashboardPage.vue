@@ -34,7 +34,7 @@ const weightDetail = computed(() => {
 async function load(silent = false) {
   try {
     if (!baby.profile) await baby.load()
-    await records.loadToday(today, fetchDaily, silent)
+    await records.loadToday(today, fetchDaily)
     error.value = ''
   } catch (err) {
     if (!silent) error.value = err.message

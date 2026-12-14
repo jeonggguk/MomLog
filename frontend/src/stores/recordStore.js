@@ -9,7 +9,6 @@ export const useRecordStore = defineStore('records', () => {
 
   const todayBundle = ref(null)
   const todayStats = ref(null)
-  const loadingToday = ref(false)
 
   function onRefresh(listener) {
     refreshers.add(listener)
@@ -31,18 +30,13 @@ export const useRecordStore = defineStore('records', () => {
     }
   }
 
-  async function loadToday(date, statsLoader, silent = false) {
-    if (!silent) loadingToday.value = true
-    try {
-      const [day, stats] = await Promise.all([
-        recordService.fetchDay(date),
-        statsLoader(date),
-      ])
-      todayBundle.value = tagDay(day)
-      todayStats.value = stats
-    } finally {
-      if (!silent) loadingToday.value = false
-    }
+  async function loadToday(date, statsLoader) {
+    const [day, stats] = await Promise.all([
+      recordService.fetchDay(date),
+      statsLoader(date),
+    ])
+    todayBundle.value = tagDay(day)
+    todayStats.value = stats
   }
 
   async function create(payload) {
@@ -73,7 +67,6 @@ export const useRecordStore = defineStore('records', () => {
   return {
     todayBundle,
     todayStats,
-    loadingToday,
     onRefresh,
     publish,
     tagDay,

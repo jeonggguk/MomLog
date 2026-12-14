@@ -1,6 +1,5 @@
 import { formatDuration } from './dateUtils.js'
 
-const FEEDING = { breast: '모유', formula: '분유', mixed: '혼합' }
 const SIDE = { left: '왼쪽', right: '오른쪽', both: '양쪽' }
 const URINE = { normal: '정상', low: '약간 적음', very_low: '매우 적음', other: '기타' }
 const COLOR = { yellow: '노란색', brown: '갈색', green: '초록색', other: '기타' }
@@ -8,11 +7,6 @@ const TEXTURE = { loose: '묽음', normal: '보통', hard: '단단함' }
 const AMOUNT = { small: '적음', normal: '보통', large: '많음' }
 const METHOD = { ear: '귀 체온계', armpit: '액와 체온계', other: '기타' }
 const SYMPTOM = { vomit: '구토', cough: '기침', rash: '발진', other: '기타' }
-const AUTHOR = { father: '아빠', mother: '엄마' }
-
-export function authorName(role) {
-  return AUTHOR[role] || ''
-}
 
 export function recordTitle(record) {
   if (record.type === 'feeding') return '수유'
@@ -90,5 +84,3 @@ export function displayTime(record, viewDate) {
   }
   return (record.time || '').slice(0, 5)
 }
-
-export { FEEDING, SIDE, URINE, COLOR, TEXTURE, AMOUNT, METHOD, SYMPTOM }

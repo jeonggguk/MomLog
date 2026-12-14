@@ -17,7 +17,6 @@ const router = createRouter({
     { path: '/calendar', name: 'calendar', component: CalendarPage },
     { path: '/statistics', name: 'statistics', component: StatisticsPage },
     { path: '/settings', name: 'settings', component: SettingsPage },
-    { path: '/login', redirect: '/' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior() {

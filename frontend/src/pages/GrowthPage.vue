@@ -2,8 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppHeader from '../components/common/AppHeader.vue'
-import FeedingChart from '../components/charts/FeedingChart.vue'
-import WeightChart from '../components/charts/WeightChart.vue'
+import MetricChart from '../components/charts/MetricChart.vue'
 import WeightForm from '../components/records/WeightForm.vue'
 import { toast } from '../composables/useFeedback.js'
 import { fetchRange } from '../services/statisticsService.js'
@@ -83,7 +82,7 @@ onUnmounted(() => stop())
         <h2>체중 변화</h2>
         <span class="hint">최근 4주</span>
       </div>
-      <WeightChart :points="weightPoints" />
+      <MetricChart :points="weightPoints" kind="line" unit="kg" color="#5b35c8" label="체중 변화. 기록이 있는 날만 연결합니다." />
       <p class="hint">출생 체중과 직접 남긴 체중만 표시합니다.</p>
     </section>
     <section class="card section-gap">
@@ -91,7 +90,7 @@ onUnmounted(() => stop())
         <h2>수유량 변화</h2>
         <span class="hint">최근 4주</span>
       </div>
-      <FeedingChart :points="feedingPoints" />
+      <MetricChart :points="feedingPoints" kind="bar" unit="ml" color="#6aa7ff" label="하루 수유량. 양을 남긴 날만 표시합니다." />
     </section>
     <section class="stat-grid">
       <article class="stat-tile"><span>평균 수유량</span><strong>{{ report?.summary.avgFeedingAmountMl ?? '없음' }}</strong><small>ml, 기록한 날</small></article>

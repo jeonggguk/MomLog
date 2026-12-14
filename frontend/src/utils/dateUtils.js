@@ -101,11 +101,6 @@ export function formatKoreanDate(dateStr) {
   return `${year}년 ${month}월 ${day}일 (${WEEKDAYS[weekdayIndex(dateStr)]})`
 }
 
-export function formatShortDate(dateStr) {
-  const [, month, day] = dateStr.split('-')
-  return `${Number(month)}.${Number(day)} (${WEEKDAYS[weekdayIndex(dateStr)]})`
-}
-
 export function formatDottedDate(dateStr) {
   const [year, month, day] = dateStr.split('-')
   return `${year}.${Number(month)}.${Number(day)} (${WEEKDAYS[weekdayIndex(dateStr)]})`

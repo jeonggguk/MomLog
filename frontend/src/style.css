@@ -237,22 +237,6 @@ button {
   margin: 0;
 }
 
-.ratio-copy > p:not(.hint) {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.ratio-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  flex: none;
-}
-
-.ratio-dot-formula { background: #3aa6a0; }
-.ratio-dot-breast { background: #e8893a; }
-
 .summary-grid,
 .stat-grid,
 .quick-grid {
@@ -1585,11 +1569,10 @@ a.summary-item {
   white-space: nowrap;
 }
 
-.schedule-filter-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  flex: none;
+.schedule-filter img {
+  width: 1.05rem;
+  height: 1.05rem;
+  object-fit: contain;
 }
 
 .schedule-filter[aria-pressed="true"] {

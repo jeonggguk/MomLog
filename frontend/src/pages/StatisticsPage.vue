@@ -187,8 +187,8 @@ onUnmounted(() => stop())
           <text x="60" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">{{ donut.formula }}%</text>
         </svg>
         <div class="ratio-copy">
-          <p><i class="ratio-dot ratio-dot-formula" aria-hidden="true"></i>분유 {{ donut.formula }}%</p>
-          <p><i class="ratio-dot ratio-dot-breast" aria-hidden="true"></i>모유 {{ donut.breast }}%</p>
+          <p>🍼 분유 {{ donut.formula }}%</p>
+          <p>🤱 모유 {{ donut.breast }}%</p>
           <p class="hint">혼합 수유는 모유와 분유에 반씩 나눠 횟수로 계산합니다. 모유 섭취량은 추정하지 않습니다.</p>
         </div>
       </div>

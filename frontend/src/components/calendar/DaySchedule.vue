@@ -5,7 +5,6 @@ import cheerArt from '../../assets/placeholders/schedule-cheer.webp'
 import breastIcon from '../../assets/placeholders/type-breast.webp'
 import feedIcon from '../../assets/placeholders/quick-feeding.webp'
 import formulaIcon from '../../assets/placeholders/type-formula.webp'
-import memoIcon from '../../assets/placeholders/quick-memo.webp'
 import mixedIcon from '../../assets/placeholders/type-mixed.webp'
 import sleepIcon from '../../assets/placeholders/quick-sleep.webp'
 import stoolIcon from '../../assets/placeholders/quick-stool.webp'
@@ -39,13 +38,13 @@ const KIND_COLOR = Object.fromEntries([...KINDS, MIXED_KIND].map((item) => [item
 const ORDER = { sleep: 0, other: 1, stool: 2, urine: 3, formula: 4, mixed: 5, breast: 6 }
 const FILTERS = [
   { id: 'all', label: '전체', kinds: null },
-  { id: 'breast', label: '모유', kinds: ['breast'], icon: breastIcon },
-  { id: 'formula', label: '분유', kinds: ['formula'], icon: formulaIcon },
-  { id: 'mixed', label: '혼합', kinds: ['mixed'], icon: mixedIcon },
-  { id: 'urine', label: '소변', kinds: ['urine'], icon: urineIcon },
-  { id: 'stool', label: '대변', kinds: ['stool'], icon: stoolIcon },
-  { id: 'sleep', label: '수면', kinds: ['sleep'], icon: sleepIcon },
-  { id: 'other', label: '기타', kinds: ['other'], icon: memoIcon },
+  { id: 'breast', label: '모유', kinds: ['breast'], color: KIND_COLOR.breast },
+  { id: 'formula', label: '분유', kinds: ['formula'], color: KIND_COLOR.formula },
+  { id: 'mixed', label: '혼합', kinds: ['mixed'], color: KIND_COLOR.mixed },
+  { id: 'urine', label: '소변', kinds: ['urine'], color: KIND_COLOR.urine },
+  { id: 'stool', label: '대변', kinds: ['stool'], color: KIND_COLOR.stool },
+  { id: 'sleep', label: '수면', kinds: ['sleep'], color: KIND_COLOR.sleep },
+  { id: 'other', label: '기타', kinds: ['other'], color: KIND_COLOR.other },
 ]
 
 // 비어 있으면 전체. 종류를 여러 개 켜면 그 기록만 겹쳐 보여 준다.
@@ -258,7 +257,7 @@ function arcPath(startMin, endMin) {
         :aria-pressed="isOn(item.id)"
         @click="toggleFilter(item.id)"
       >
-        <img v-if="item.icon" :src="item.icon" alt="" width="18" height="18" />
+        <i v-if="item.color" class="schedule-filter-dot" :style="{ background: item.color }" aria-hidden="true"></i>
         {{ item.label }}
       </button>
     </div>

@@ -1,6 +1,6 @@
 <script setup>
 import { Lightbulb } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import cheerArt from '../../assets/placeholders/schedule-cheer.webp'
 import breastIcon from '../../assets/placeholders/type-breast.webp'
 import feedIcon from '../../assets/placeholders/quick-feeding.webp'
@@ -11,11 +11,15 @@ import sleepIcon from '../../assets/placeholders/quick-sleep.webp'
 import stoolIcon from '../../assets/placeholders/quick-stool.webp'
 import urineIcon from '../../assets/placeholders/quick-urine.webp'
 import { useBabyStore } from '../../stores/babyStore.js'
-import { addDays, formatDuration, formatKoreanDate, seoulDateTime } from '../../utils/dateUtils.js'
+import { addDays, diffDays, formatDuration, formatKoreanDate, seoulDateTime } from '../../utils/dateUtils.js'
 import { summarizeDay } from '../../utils/statisticsCalc.js'
 
 const baby = useBabyStore()
 const babyName = computed(() => baby.profile?.name || '아기')
+
+onMounted(() => {
+  if (!baby.profile) baby.load().catch(() => {})
+})
 
 const props = defineProps({
   date: { type: String, required: true },
@@ -74,7 +78,13 @@ function toggleFilter(id) {
 }
 
 const heading = computed(() => formatKoreanDate(props.date))
-const dayLabel = computed(() => `${Number(props.date.slice(8, 10))}일`)
+// 도넛 가운데는 선택한 날의 날짜가 아니라, 출생일부터 그 날까지 센 일수다.
+const dayCount = computed(() => {
+  const birth = baby.profile?.birthDate
+  if (!birth) return null
+  const days = diffDays(birth, props.date)
+  return days >= 0 ? days : null
+})
 const summary = computed(() => summarizeDay(props.date, props.records, props.carryover, new Date()) || {
   feedingAmountMl: 0,
   feedingCount: 0,
@@ -88,29 +98,6 @@ const stats = computed(() => [
   { label: '대변 횟수', kind: 'stool', value: `${summary.value.stoolCount || 0}회`, detail: '', icon: stoolIcon, tone: 'tone-stool' },
   { label: '소변 횟수', kind: 'urine', value: `${summary.value.urineCount || 0}회`, detail: '', icon: urineIcon, tone: 'tone-urine' },
 ])
-const feedings = computed(() => props.records.filter((record) => record.type === 'feeding'))
-const filteredStats = computed(() => {
-  const rows = (type) => feedings.value.filter((record) => record.data?.feedingType === type)
-  const breast = rows('breast')
-  const formula = rows('formula')
-  const mixed = rows('mixed')
-  const minutes = breast.reduce((sum, record) => sum + (Number(record.data?.duration) || 0), 0)
-  const formulaMl = formula.reduce((sum, record) => sum + (Number(record.data?.amount) || 0), 0)
-  const mixedMl = mixed.reduce((sum, record) => sum + (Number(record.data?.amount) || 0), 0)
-  return [
-    { id: 'breast', label: '모유', value: `${breast.length}회`, detail: minutes ? formatDuration(minutes) : '', icon: breastIcon, tone: 'tone-feed' },
-    { id: 'formula', label: '분유량', value: `${formulaMl} ml`, detail: `(${formula.length}회)`, icon: formulaIcon, tone: 'tone-feed' },
-    { id: 'mixed', label: '혼합', value: `${mixedMl} ml`, detail: `(${mixed.length}회)`, icon: mixedIcon, tone: 'tone-feed' },
-    { id: 'urine', label: '소변 횟수', value: `${summary.value.urineCount || 0}회`, detail: '', icon: urineIcon, tone: 'tone-urine' },
-    { id: 'stool', label: '대변 횟수', value: `${summary.value.stoolCount || 0}회`, detail: '', icon: stoolIcon, tone: 'tone-stool' },
-    { id: 'sleep', label: '수면 시간', value: formatDuration(summary.value.sleepMinutes || 0), detail: '', icon: sleepIcon, tone: 'tone-sleep' },
-  ]
-})
-const visibleStats = computed(() => {
-  if (!props.filters.length) return stats.value
-  const ids = new Set(props.filters)
-  return filteredStats.value.filter((item) => ids.has(item.id))
-})
 const wedges = computed(() => props.records.concat(props.carryover).flatMap((record) => (
   spansOf(record, props.date).map((span, index) => {
     const kind = kindOf(record)
@@ -147,11 +134,12 @@ const visibleWedges = computed(() => {
 
 const clockLabel = computed(() => {
   const item = summary.value
+  const age = dayCount.value == null ? '' : ` 태어난지 ${dayCount.value}일.`
   if (props.filters.length) {
     const labels = FILTERS.filter((entry) => props.filters.includes(entry.id)).map((entry) => entry.label)
-    return `${heading.value} 일과. ${labels.join(', ')}만 표시`
+    return `${heading.value} 일과.${age} ${labels.join(', ')}만 표시`
   }
-  return `${heading.value} 일과. 수유 ${item.feedingAmountMl || 0}밀리리터 ${item.feedingCount || 0}회, 수면 ${formatDuration(item.sleepMinutes || 0)}, 대변 ${item.stoolCount || 0}회, 소변 ${item.urineCount || 0}회`
+  return `${heading.value} 일과.${age} 수유 ${item.feedingAmountMl || 0}밀리리터 ${item.feedingCount || 0}회, 수면 ${formatDuration(item.sleepMinutes || 0)}, 대변 ${item.stoolCount || 0}회, 소변 ${item.urineCount || 0}회`
 })
 
 function kindOf(record) {
@@ -268,8 +256,8 @@ function arcPath(startMin, endMin) {
         <circle cx="180" cy="180" r="146" fill="#f4f0fb" stroke="#e6def2" />
         <path v-for="wedge in visibleWedges" :key="wedge.key" :d="wedge.d" :fill="wedge.color" fill-opacity="0.92" />
         <circle cx="180" cy="180" r="48" fill="#fff" />
-        <text x="180" y="172" text-anchor="middle" class="schedule-day-kicker">DAY</text>
-        <text x="180" y="198" text-anchor="middle" class="schedule-day-num">{{ dayLabel }}</text>
+        <text x="180" y="172" text-anchor="middle" class="schedule-day-kicker">태어난지</text>
+        <text x="180" y="198" text-anchor="middle" class="schedule-day-num">{{ dayCount == null ? '—' : dayCount }}</text>
         <text
           v-for="mark in hours"
           :key="mark.hour"
@@ -289,8 +277,8 @@ function arcPath(startMin, endMin) {
         {{ item.label }}
       </li>
     </ul>
-    <ul v-if="visibleStats.length" class="schedule-stats" :data-count="visibleStats.length">
-      <li v-for="item in visibleStats" :key="item.label" class="schedule-stat" :class="item.tone">
+    <ul class="schedule-stats">
+      <li v-for="item in stats" :key="item.label" class="schedule-stat" :class="item.tone">
         <img :src="item.icon" alt="" width="32" height="32" />
         <span>{{ item.label }}</span>
         <strong>{{ item.value }}</strong>

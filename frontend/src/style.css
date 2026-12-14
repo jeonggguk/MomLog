@@ -38,7 +38,7 @@ button {
   cursor: pointer;
 }
 
-/* 한 줄 글자는 칸 높이의 한가운데에 둔다. 줄 높이를 키우면 글자만 위로 뜬다. */
+/* 한 줄 글자는 칸 높이의 한가운데에 둔다. 줄 높이를 키우면 글자 상자만 커지고 모양은 위로 뜬다. */
 button,
 .nav-link,
 .picker,
@@ -1512,9 +1512,9 @@ a.summary-item {
 }
 
 .schedule-day-kicker {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   fill: #8b849c;
 }
 
@@ -1568,18 +1568,6 @@ a.summary-item {
 
 .schedule-stats.daily-summary {
   margin: 0.85rem 0 0.95rem;
-}
-
-.schedule-stats[data-count="1"] {
-  grid-template-columns: minmax(0, 8.5rem);
-}
-
-.schedule-stats[data-count="2"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.schedule-stats[data-count="3"] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .schedule-stat {

@@ -34,7 +34,10 @@ const cells = computed(() => {
     const date = `${cursor.value.year}-${month}-${String(index + 1).padStart(2, '0')}`
     return { date, day: index + 1 }
   })
-  return [...blanks, ...days]
+  // 4주·5주·6주 달의 모달 높이를 같게 맞추려고 날짜 칸은 항상 6주다.
+  const cells = [...blanks, ...days]
+  while (cells.length < 42) cells.push(null)
+  return cells
 })
 
 function move(amount) {
